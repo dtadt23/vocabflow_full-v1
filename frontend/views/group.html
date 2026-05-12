@@ -1,0 +1,451 @@
+<!-- ======================================================
+     group.html — VocabFlow SPA View
+     Được load động bởi main.js (loadComponents) và hiện bằng
+     switchView('group'). KHÔNG phải standalone page.
+     ====================================================== -->
+<div class="page-view hidden" id="group-view">
+
+  <!-- ── Mobile Drawer (≤ 480px) ──────────────────────── -->
+  <div class="group-drawer-overlay" id="group-drawer-overlay"
+       onclick="GroupController.closeGroupDrawer()"></div>
+
+  <div class="group-drawer" id="group-drawer">
+    <div class="group-drawer-header">
+      <h3>👥 Nhóm của tôi</h3>
+      <button class="group-drawer-close"
+              onclick="GroupController.closeGroupDrawer()">&times;</button>
+    </div>
+    <div class="group-drawer-body" id="group-drawer-body"></div>
+    <div style="padding:0.75rem;border-top:1px solid hsl(var(--border)/0.5);
+                display:flex;gap:0.5rem;flex-shrink:0">
+      <button class="btn btn-primary btn-sm" style="flex:1"
+              onclick="GroupController.closeGroupDrawer();
+                       document.getElementById('grp-btn-create').click()">
+        <i class="fa fa-plus"></i> Tạo nhóm
+      </button>
+      <button class="btn btn-outline btn-sm" style="flex:1"
+              onclick="GroupController.closeGroupDrawer();
+                       document.getElementById('grp-btn-join').click()">
+        <i class="fa fa-sign-in-alt"></i> Tham gia
+      </button>
+    </div>
+  </div>
+
+  <!-- FAB mở drawer (mobile) -->
+  <button class="group-drawer-fab" id="group-drawer-fab"
+          onclick="GroupController.openGroupDrawer()" title="Danh sách nhóm">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2.2"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>
+  </button>
+
+  <!-- ── Main container ───────────────────────────────── -->
+  <div class="container">
+
+    <!-- Chưa đăng nhập -->
+    <div id="grp-not-logged-in" class="hidden"
+         style="padding:4rem 0;text-align:center">
+      <div style="font-size:4rem;margin-bottom:1rem">🔒</div>
+      <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:0.5rem">
+        Vui lòng đăng nhập
+      </h2>
+      <p style="color:hsl(var(--muted-foreground));margin-bottom:1.5rem">
+        Bạn cần đăng nhập để sử dụng tính năng Học Tập Theo Nhóm.
+      </p>
+      <button class="btn btn-primary" onclick="openLoginModal()">
+        Đăng nhập ngay
+      </button>
+    </div>
+
+    <!-- Layout chính (sidebar + panel) -->
+    <div id="grp-app" class="group-layout hidden">
+
+      <!-- ── Sidebar ───────────────────────────────────── -->
+      <aside class="group-sidebar">
+        <div class="group-sidebar-header">
+          <h3>📚 Nhóm của tôi</h3>
+          <button class="btn btn-outline btn-sm" id="grp-btn-create">
+            <i class="fa fa-plus"></i> Tạo
+          </button>
+        </div>
+        <button class="btn btn-outline" id="grp-btn-join"
+                style="width:100%;gap:0.5rem">
+          <i class="fa fa-sign-in-alt"></i> Tham gia nhóm bằng mã
+        </button>
+        <div class="group-list" id="grp-group-list">
+          <div style="text-align:center;padding:2rem;
+                      color:hsl(var(--muted-foreground));font-size:0.85rem">
+            <div class="spinner"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ── Main panel ─────────────────────────────────── -->
+      <div class="group-main" id="grp-main">
+
+        <!-- Welcome (chưa chọn nhóm) -->
+        <div class="welcome-panel" id="grp-welcome-panel">
+          <div class="welcome-icon">👥</div>
+          <h2>Học Tập Theo Nhóm</h2>
+          <p>Tạo hoặc tham gia một nhóm học tập để cùng nhau học từ vựng,
+             theo dõi tiến độ và tạo ra sự cạnh tranh lành mạnh!</p>
+          <div class="welcome-actions">
+            <button class="btn btn-primary"
+                    onclick="document.getElementById('grp-btn-create').click()">
+              <i class="fa fa-plus"></i> Tạo nhóm mới
+            </button>
+            <button class="btn btn-outline"
+                    onclick="document.getElementById('grp-btn-join').click()">
+              <i class="fa fa-sign-in-alt"></i> Tham gia bằng mã
+            </button>
+          </div>
+        </div>
+
+        <!-- Chi tiết nhóm (ẩn cho đến khi chọn nhóm) -->
+        <div id="grp-detail" class="hidden">
+
+          <!-- Group info header -->
+          <div class="panel-card" id="grp-info-card">
+            <div style="display:flex;align-items:flex-start;
+                        justify-content:space-between;flex-wrap:wrap;gap:1rem">
+              <div>
+                <h2 id="grp-detail-name"
+                    style="font-size:1.3rem;font-weight:800;
+                           color:hsl(var(--foreground));margin-bottom:0.4rem">
+                </h2>
+                <p id="grp-detail-desc"
+                   style="color:hsl(var(--muted-foreground));
+                          font-size:0.875rem;margin-bottom:0.9rem"></p>
+                <div class="info-row">
+                  <span class="info-chip">
+                    <i class="fa fa-users"></i>
+                    <span id="grp-detail-members">0</span> thành viên
+                  </span>
+                  <span class="info-chip">
+                    <i class="fa fa-book"></i>
+                    <span id="grp-detail-decks">0</span> bộ từ
+                  </span>
+                  <span class="info-chip">
+                    <i class="fa fa-calendar"></i>
+                    <span id="grp-detail-created"></span>
+                  </span>
+                </div>
+              </div>
+              <div id="grp-code-section" style="text-align:center;display:none">
+                <div style="font-size:0.72rem;font-weight:700;
+                            color:hsl(var(--muted-foreground));margin-bottom:0.4rem;
+                            text-transform:uppercase;letter-spacing:0.05em">
+                  Mã nhóm
+                </div>
+                <div class="code-display">
+                  <span class="code-text" id="grp-detail-code"></span>
+                  <button class="btn-copy"
+                          onclick="GroupController.copyCode()">
+                    <i class="fa fa-copy"></i> Sao chép
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="group-tabs">
+            <button class="group-tab active" data-grp-tab="progress"
+                    onclick="GroupController.switchTab('progress', this)">
+              📊 Tiến độ lớp
+            </button>
+            <button class="group-tab" data-grp-tab="decks"
+                    onclick="GroupController.switchTab('decks', this)">
+              📖 Bộ từ nhóm
+            </button>
+            <button class="group-tab" data-grp-tab="members"
+                    onclick="GroupController.switchTab('members', this)">
+              👥 Thành viên
+            </button>
+          </div>
+
+          <!-- Tab: Progress -->
+          <div id="grp-tab-progress" class="panel-card">
+            <h3>📊 Tiến độ học tập của lớp</h3>
+            <div id="grp-progress-content"><div class="spinner"></div></div>
+          </div>
+
+          <!-- Tab: Decks -->
+          <div id="grp-tab-decks" class="panel-card hidden">
+            <div style="display:flex;align-items:center;
+                        justify-content:space-between;margin-bottom:1rem;
+                        flex-wrap:wrap;gap:0.75rem">
+              <h3 style="margin-bottom:0">📖 Bộ từ nhóm</h3>
+              <button class="btn btn-primary btn-sm" id="grp-btn-create-deck"
+                      style="display:none">
+                <i class="fa fa-plus"></i> Thêm bộ từ
+              </button>
+            </div>
+            <div id="grp-decks-content"><div class="spinner"></div></div>
+          </div>
+
+          <!-- Tab: Members -->
+          <div id="grp-tab-members" class="panel-card hidden">
+            <div style="display:flex;align-items:center;
+                        justify-content:space-between;margin-bottom:1rem">
+              <h3 style="margin-bottom:0">👥 Thành viên nhóm</h3>
+            </div>
+            <div id="grp-members-content"><div class="spinner"></div></div>
+
+            <!-- Danger zone (chủ nhóm) -->
+            <div class="danger-zone" id="grp-danger-zone" style="display:none">
+              <h4>⚠️ Vùng nguy hiểm</h4>
+              <p>Giải tán nhóm sẽ xóa toàn bộ bộ từ và tiến độ học tập của
+                 tất cả thành viên.</p>
+              <button class="btn btn-sm"
+                      style="border:1.5px solid hsl(var(--danger-color));
+                             color:hsl(var(--danger-color));background:transparent;
+                             cursor:pointer;font-family:Nunito,sans-serif;
+                             font-weight:700;padding:0.4rem 1rem;
+                             border-radius:var(--radius)"
+                      onclick="GroupController.confirmDeleteGroup()">
+                <i class="fa fa-trash"></i> Giải tán nhóm
+              </button>
+              <button class="btn btn-outline btn-sm" style="margin-left:0.5rem"
+                      onclick="GroupController.confirmLeaveGroup()">
+                Rời nhóm
+              </button>
+            </div>
+
+            <div id="grp-leave-zone" style="margin-top:1.5rem;display:none">
+              <button class="btn btn-outline btn-sm"
+                      onclick="GroupController.confirmLeaveGroup()">
+                <i class="fa fa-sign-out-alt"></i> Rời nhóm
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /grp-detail -->
+      </div><!-- /grp-main -->
+    </div><!-- /grp-app -->
+  </div><!-- /container -->
+
+  <!-- ── Toast container (group-scoped) ────────────────── -->
+  <div id="grp-toast-container"></div>
+
+  <!-- ── Modal: Tạo nhóm ───────────────────────────────── -->
+  <div class="modal-overlay hidden" id="grp-modal-create">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🏫 Tạo nhóm học tập mới</h3>
+        <button class="modal-close"
+                onclick="GroupController.closeModal('grp-modal-create')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Tên nhóm *</label>
+        <input type="text" id="grp-input-group-name"
+               placeholder="Ví dụ: Lớp Tiếng Anh 10A2" maxlength="60" />
+      </div>
+      <div class="form-group">
+        <label>Mô tả (tuỳ chọn)</label>
+        <textarea id="grp-input-group-desc"
+                  placeholder="Mô tả ngắn về nhóm học..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline"
+                onclick="GroupController.closeModal('grp-modal-create')">
+          Huỷ
+        </button>
+        <button class="btn btn-primary" id="grp-btn-submit-create"
+                onclick="GroupController.submitCreateGroup()">
+          <i class="fa fa-plus"></i> Tạo nhóm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: Tham gia nhóm ──────────────────────────── -->
+  <div class="modal-overlay hidden" id="grp-modal-join">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔑 Tham gia nhóm</h3>
+        <button class="modal-close"
+                onclick="GroupController.closeModal('grp-modal-join')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Nhập mã nhóm (6 ký tự)</label>
+        <input type="text" id="grp-input-join-code"
+               placeholder="Ví dụ: ABC123" maxlength="6"
+               style="text-transform:uppercase;font-size:1.2rem;font-weight:700;
+                      letter-spacing:0.1em;text-align:center"
+               oninput="this.value=this.value.toUpperCase()" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline"
+                onclick="GroupController.closeModal('grp-modal-join')">Huỷ</button>
+        <button class="btn btn-primary"
+                onclick="GroupController.submitJoinGroup()">
+          <i class="fa fa-sign-in-alt"></i> Tham gia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: Tạo / Sửa bộ từ nhóm ──────────────────── -->
+  <div class="modal-overlay hidden" id="grp-modal-deck">
+    <div class="modal-box"
+         style="max-width:680px;max-height:90vh;display:flex;flex-direction:column">
+      <div class="modal-header" style="flex-shrink:0">
+        <h3 id="grp-modal-deck-title">➕ Tạo bộ từ nhóm</h3>
+        <button class="modal-close"
+                onclick="GroupController.closeModal('grp-modal-deck')">✕</button>
+      </div>
+
+      <div style="overflow-y:auto;flex:1;padding:0 0.25rem">
+        <!-- Tên bộ từ -->
+        <div class="form-group" style="margin-bottom:1rem">
+          <label style="font-size:0.82rem;font-weight:700;
+                        margin-bottom:0.35rem;display:block">
+            Tên bộ từ *
+          </label>
+          <input type="text" id="grp-input-deck-name"
+                 placeholder="Ví dụ: Unit 5 – Environment" maxlength="80"
+                 style="width:100%;padding:9px 12px;border-radius:10px;
+                        border:1px solid hsl(var(--border)/0.7);font-size:0.88rem;
+                        box-sizing:border-box;background:hsl(var(--card)/0.8)"/>
+        </div>
+
+        <!-- AI Section -->
+        <div style="background:hsl(var(--muted));border-radius:12px;
+                    padding:1rem;margin-bottom:1rem">
+          <div style="font-size:0.82rem;font-weight:700;margin-bottom:0.75rem;
+                      color:hsl(var(--foreground))">
+            ⚡ Phân Tích Tài Liệu (AI)
+          </div>
+          <div style="margin-bottom:0.6rem">
+            <select id="grp-ai-source"
+                    onchange="GroupController.toggleAiSource()"
+                    style="width:100%;padding:7px 10px;border-radius:8px;
+                           border:1px solid hsl(var(--border)/0.6);
+                           font-size:0.82rem;background:hsl(var(--card)/0.9);
+                           cursor:pointer">
+              <option value="text">📝 Văn bản (Text)</option>
+              <option value="file">📎 File (PDF, DOCX, TXT, Ảnh)</option>
+            </select>
+          </div>
+          <div id="grp-ai-text-area">
+            <textarea id="grp-ai-text" rows="4"
+                      placeholder="Dán đoạn văn tiếng Anh vào đây..."
+                      style="width:100%;padding:9px 12px;border-radius:8px;
+                             border:1px solid hsl(var(--border)/0.6);
+                             font-size:0.83rem;resize:vertical;
+                             box-sizing:border-box;
+                             background:hsl(var(--card)/0.8)"></textarea>
+          </div>
+          <div id="grp-ai-file-area" style="display:none">
+            <label for="grp-ai-file"
+                   style="display:flex;align-items:center;gap:0.5rem;
+                          padding:9px 12px;border:1.5px dashed hsl(var(--border));
+                          border-radius:8px;cursor:pointer;font-size:0.83rem;
+                          color:hsl(var(--muted-foreground))">
+              <i class="fa fa-upload"></i>
+              <span id="grp-file-name">Chọn tệp (PDF, DOCX, TXT, PNG, JPG)</span>
+            </label>
+            <input type="file" id="grp-ai-file"
+                   accept=".txt,.pdf,.docx,.png,.jpg,.jpeg" style="display:none"
+                   onchange="document.getElementById('grp-file-name').textContent
+                             = this.files[0]?.name || 'Chọn tệp'"/>
+          </div>
+          <button id="grp-analyze-btn"
+                  onclick="GroupController.runAiAnalyze()"
+                  style="width:100%;margin-top:0.65rem;padding:10px;
+                         border-radius:8px;border:none;
+                         background:linear-gradient(135deg,
+                           hsl(214 90% 52%),hsl(225 85% 60%));
+                         color:#fff;font-weight:700;font-size:0.85rem;
+                         cursor:pointer;transition:opacity .15s">
+            <i class="fa fa-magic"></i> Phân Tích &amp; Trích Xuất (AI)
+          </button>
+        </div>
+
+        <!-- AI Preview -->
+        <div id="grp-preview-wrap" style="display:none;margin-bottom:1rem">
+          <div style="display:flex;justify-content:space-between;
+                      align-items:center;margin-bottom:0.5rem">
+            <span style="font-size:0.82rem;font-weight:700">
+              Kết quả AI
+              <span id="grp-preview-count"
+                    style="background:hsl(var(--primary)/0.12);
+                           color:hsl(var(--primary));padding:1px 8px;
+                           border-radius:20px;font-size:0.75rem"></span>
+            </span>
+            <button onclick="GroupController.addAllPreview()"
+                    style="padding:5px 12px;border-radius:7px;
+                           border:1.5px solid hsl(var(--primary));
+                           background:transparent;color:hsl(var(--primary));
+                           font-size:0.78rem;font-weight:700;cursor:pointer">
+              + Thêm tất cả
+            </button>
+          </div>
+          <div style="overflow-x:auto;border-radius:8px;
+                      border:1px solid hsl(var(--border)/0.5)">
+            <table style="width:100%;border-collapse:collapse;font-size:0.8rem">
+              <thead style="background:hsl(var(--muted))">
+                <tr>
+                  <th style="padding:6px 8px;text-align:left;font-weight:700">
+                    <input type="checkbox" id="grp-select-all" checked
+                           onchange="GroupController.toggleAllPreview(this.checked)">
+                  </th>
+                  <th style="padding:6px 8px;text-align:left;font-weight:700">Từ</th>
+                  <th style="padding:6px 8px;text-align:left;font-weight:700">IPA</th>
+                  <th style="padding:6px 8px;text-align:left;font-weight:700">Nghĩa</th>
+                </tr>
+              </thead>
+              <tbody id="grp-preview-body"></tbody>
+            </table>
+          </div>
+          <button onclick="GroupController.addSelectedPreview()"
+                  style="margin-top:0.6rem;width:100%;padding:8px;
+                         border-radius:8px;border:none;
+                         background:hsl(var(--primary));color:#fff;
+                         font-weight:700;font-size:0.83rem;cursor:pointer">
+            ✅ Thêm từ đã chọn vào danh sách
+          </button>
+        </div>
+
+        <!-- Danh sách từ -->
+        <div style="display:flex;justify-content:space-between;
+                    align-items:center;margin-bottom:0.5rem">
+          <span style="font-size:0.82rem;font-weight:700">Danh sách từ</span>
+          <span id="grp-word-count"
+                style="font-size:0.75rem;background:hsl(var(--muted));
+                       padding:2px 8px;border-radius:20px;font-weight:700">
+            0 từ
+          </span>
+        </div>
+        <div id="grp-deck-word-inputs"
+             style="display:flex;flex-direction:column;gap:0.4rem"></div>
+        <button onclick="GroupController.addWordRow()"
+                style="width:100%;margin-top:0.5rem;padding:8px;
+                       border-radius:8px;border:1.5px dashed hsl(var(--border));
+                       background:transparent;font-size:0.82rem;cursor:pointer;
+                       color:hsl(var(--muted-foreground))">
+          + Thêm từ thủ công
+        </button>
+      </div>
+
+      <input type="hidden" id="grp-editing-deck-id" value="" />
+      <div class="modal-footer"
+           style="flex-shrink:0;padding-top:0.75rem;margin-top:0.5rem;
+                  border-top:1px solid hsl(var(--border)/0.4)">
+        <button class="btn btn-outline"
+                onclick="GroupController.closeModal('grp-modal-deck')">Huỷ</button>
+        <button class="btn btn-primary"
+                onclick="GroupController.submitDeck()">
+          <i class="fa fa-save"></i> Lưu bộ từ
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /group-view -->

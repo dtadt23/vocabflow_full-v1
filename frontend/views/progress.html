@@ -1,0 +1,60 @@
+<div class="page-view hidden" id="progress-view">
+          <h2 class="page-title">Tiến Độ Học Tập Chi Tiết</h2>
+          <p class="page-subtitle">Theo dõi thành tích và xu hướng học từ vựng của bạn.</p>
+          <div class="progress-grid">
+            <div class="data-card large-card progress-summary">
+              <h3>Tổng Quan Thành Tích</h3>
+              <div class="summary-stats">
+                <div class="stat-item-lg">
+                  <div class="stat-value stat-success" id="total-learned-count">0</div>
+                  <p>Tổng Từ Đã Nắm Vững</p>
+                </div>
+                <div class="stat-item-lg">
+                  <div class="stat-value" id="current-streak-val">0 Ngày</div>
+                  <p>Chuỗi Học Tập Hiện Tại</p>
+                </div>
+                <div class="stat-item-lg">
+                  <div class="stat-value stat-primary" id="average-weekly-words">0</div>
+                  <p>Từ Học Trung Bình / Tuần</p>
+                </div>
+                <div class="stat-item-lg">
+                  <div class="stat-value stat-warning" id="total-xp-val">0 XP</div>
+                  <p>Tổng Kinh Nghiệm</p>
+                </div>
+              </div>
+            </div>
+            <div class="data-card chart-card">
+              <h3>Phân Bổ Độ Khó</h3>
+              <div style="height:250px"><canvas id="difficultyDistributionChart"></canvas></div>
+            </div>
+            <div class="data-card chart-card">
+              <h3>Từ Học Được Theo Ngày (7 Ngày)</h3>
+              <div style="height:250px"><canvas id="dailyLearnedWordsChart"></canvas></div>
+            </div>
+            <div class="data-card full-width">
+              <h3>Hoạt Động Gần Đây</h3>
+              <ul class="activity-list" id="activity-list"></ul>
+            </div>
+            <div class="data-card full-width" style="margin-top:1.5rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+                <h3 style="margin:0;color:hsl(214 90% 52%)">🏆 Bảng Xếp Hạng Học Viên</h3>
+                <span class="badge">Top 10 Hệ Thống</span>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th style="width:80px">Hạng</th>
+                      <th>Người dùng</th>
+                      <th style="text-align:center">Chuỗi (Streak)</th>
+                      <th style="text-align:right">Kinh nghiệm (XP)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaderboard-body">
+                    <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--muted-foreground)">Đang tải bảng xếp hạng...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="VocabFlow - Ứng dụng học từ vựng thông minh với AI, SRS và gamification." />
+    <title>VocabFlow - Học Từ Vựng Thông Minh</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.bunny.net/css2?family=nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="./styles/style.css" />
+    <link rel="stylesheet" href="./styles/group.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="header">
+      <div class="container">
+        <div class="header-content">
+          <a href="#" class="logo-section" style="text-decoration: none; cursor: pointer"
+            onclick="event.preventDefault(); if(typeof switchView === 'function') switchView('dashboard');">
+            <div class="logo-icon">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              </svg>
+            </div>
+            <div class="logo-text">
+              <h1 style="color: var(--foreground)">VocabFlow</h1>
+              <p>SMART VOCAB</p>
+            </div>
+          </a>
+
+          <nav class="navigation">
+            <a href="#" class="nav-link active" data-view-target="dashboard"><span class="nav-short">Bài học</span></a>
+            <a href="#" class="nav-link" data-view-target="review"><span class="nav-short">Ôn Tập</span></a>
+            <a href="#" class="nav-link" data-view-target="wordlist"><span class="nav-short">Thư Viện</span></a>
+            <a href="#" class="nav-link" data-view-target="toeic"><span class="nav-short">TOEIC</span></a>
+            <a href="#" class="nav-link" data-view-target="mocktest"><span class="nav-short">Mock Test</span></a>
+            <a href="#" class="nav-link" data-view-target="progress"><span class="nav-short">Xếp hạng</span></a>
+            <a href="#" class="nav-link" data-view-target="group" id="group-nav-link"><span class="nav-short">Nhóm học</span></a>
+          </nav>
+
+          <div class="user-area">
+            <button class="btn btn-ghost" data-view-target="settings">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 1v6M12 17v6M4.22 4.22l4.24 4.24M15.54 15.54l4.24 4.24M1 12h6M17 12h6M4.22 19.78l4.24-4.24M15.54 8.46l4.24-4.24"/>
+              </svg>
+              Cài Đặt
+            </button>
+
+            <!-- Notification Bell (hiện khi đã đăng nhập) -->
+            <div class="notif-bell-wrap hidden" id="notif-bell-wrap">
+              <button class="btn btn-ghost notif-bell-btn" id="notif-bell-btn" title="Thông báo" aria-label="Thông báo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span class="notif-bell-badge hidden" id="notif-bell-badge">0</span>
+              </button>
+              <!-- Dropdown panel -->
+              <div class="notif-dropdown hidden" id="notif-dropdown">
+                <div class="notif-dropdown-header">
+                  <span class="notif-dropdown-title">Thông báo</span>
+                  <button class="notif-mark-all-btn" id="notif-mark-all-btn">Đánh dấu tất cả đã đọc</button>
+                </div>
+                <div class="notif-list" id="notif-list">
+                  <div class="notif-empty" id="notif-empty">Không có thông báo nào.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Avatar Circle (hiện khi đã đăng nhập) -->
+            <div class="header-avatar hidden" id="header-avatar-btn"
+              onclick="(function(){ var lb=document.getElementById('avatar-lightbox'); var img=document.getElementById('avatar-lb-img'); var src=document.getElementById('header-avatar-img').src; if(src && document.getElementById('header-avatar-img').style.display!=='none'){ img.src=src; lb.style.display='flex'; } })()"
+              title="Xem ảnh đại diện">
+              <img id="header-avatar-img" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%">
+              <span id="header-avatar-initials">?</span>
+            </div>
+
+            <!-- Nút đăng nhập (hiện khi chưa đăng nhập) -->
+            <button class="btn btn-outline" id="open-login-modal-btn">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              Đăng Nhập
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <!-- Mobile Bottom Nav (chỉ hiện ≤ 480px) -->
+    <nav class="mobile-nav-bar" id="mobile-nav-bar" style="display:none">
+      <a href="#" class="mobile-nav-item active" data-view-target="dashboard" id="mnav-dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+        Bài học
+      </a>
+      <a href="#" class="mobile-nav-item" data-view-target="review" id="mnav-review">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+        Ôn Tập
+      </a>
+      <a href="#" class="mobile-nav-item" data-view-target="wordlist" id="mnav-wordlist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        Thư Viện
+      </a>
+      <a href="#" class="mobile-nav-item" data-view-target="progress" id="mnav-progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        Xếp Hạng
+      </a>
+      <a href="#" class="mobile-nav-item" data-view-target="toeic" id="mnav-toeic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+        TOEIC
+      </a>
+      <a href="#" class="mobile-nav-item" data-view-target="group" id="mnav-group">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Nhóm học
+      </a>
+      <button class="mobile-nav-item" data-view-target="settings" id="mnav-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+        </svg>
+        Cài Đặt
+      </button>
+    </nav>
+
+    <main class="main">
+      <div class="container">
+        <!-- 1. Dashboard View -->
+        <!-- [dashboard-view] -->
+
+        <!-- ÔN TẬP TỪ VỰNG -->
+        <!-- [review-view] -->
+
+        <!-- 3. Thư Viện Cộng Đồng -->
+        <!-- [wordlist-view] -->
+
+        <!-- 4. Tiến Độ View -->
+        <!-- [progress-view] -->
+
+        <!-- 6. Cài Đặt View -->
+        <!-- [settings-view] -->
+
+        <!-- 7. Nhóm Học View -->
+        <!-- [group-view] -->
+
+        <!-- 8. TOEIC View -->
+        <!-- [toeic-view] -->
+
+        <!-- 9. Mock Test View -->
+        <!-- [mocktest-view] -->
+
+      </div>
+      <button class="fab-chat" id="open-chat-btn" title="Chat với AI">
+        <svg width="30" height="30" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="18" width="40" height="28" rx="9" fill="white" fill-opacity="0.25"/>
+          <rect x="10" y="18" width="40" height="28" rx="9" stroke="white" stroke-width="2.5"/>
+          <circle cx="22" cy="30" r="5" fill="white"/>
+          <circle cx="23" cy="29" r="2" fill="#1d6eea"/>
+          <circle cx="38" cy="30" r="5" fill="white"/>
+          <circle cx="39" cy="29" r="2" fill="#1d6eea"/>
+          <path d="M23 37 Q30 42 37 37" stroke="white" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <line x1="30" y1="18" x2="30" y2="10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="30" cy="7.5" r="3.5" fill="white"/>
+          <rect x="4" y="26" width="6" height="10" rx="3" fill="white" fill-opacity="0.65"/>
+          <rect x="50" y="26" width="6" height="10" rx="3" fill="white" fill-opacity="0.65"/>
+        </svg>
+      </button>
+
+      <!-- ====== SRS GAME CONTAINER ====== -->
+      <div class="srs-overlay hidden" id="srs-overlay">
+        <div class="srs-game-modal">
+          <!-- SRS Header -->
+          <div class="srs-header">
+            <div class="srs-header-info">
+              <span class="srs-label" id="srs-mode-label">Ôn Lặp Lại Ngắt Quãng</span>
+              <div class="srs-progress-row">
+                <span id="srs-current-num">1</span><span style="opacity:.5">/</span><span id="srs-total-num">10</span>
+                <div class="srs-progress-bar-wrap"><div class="srs-progress-bar-fill" id="srs-progress-fill"></div></div>
+              </div>
+            </div>
+            <button class="srs-close-btn" id="srs-close-btn" title="Thoát">✕</button>
+          </div>
+
+          <!-- SRS Card Area -->
+          <div class="srs-card-area" id="srs-card-area">
+            <div class="srs-card" id="srs-card">
+              <div class="srs-card-front" id="srs-card-front">
+                <p class="srs-card-label">Nghĩa của từ</p>
+                <h2 class="srs-meaning" id="srs-meaning-display"></h2>
+                <p class="srs-example-hint" id="srs-example-hint"></p>
+                <button class="srs-flip-btn" id="srs-show-btn">
+                  <i class="fa-solid fa-eye"></i> Xem từ
+                </button>
+              </div>
+              <div class="srs-card-back hidden" id="srs-card-back">
+                <p class="srs-card-label" style="color:hsl(0 0% 100%/0.6)">Từ vựng</p>
+                <h2 class="srs-word-display" id="srs-word-display"></h2>
+                <p class="srs-ipa-display" id="srs-ipa-display"></p>
+                <p class="srs-example-en" id="srs-example-back"></p>
+                <div class="srs-rating-row">
+                  <button class="srs-rating-btn srs-again" id="srs-btn-again">
+                    <span class="srs-rating-icon">😰</span>
+                    <span class="srs-rating-label">Quên rồi</span>
+                    <span class="srs-rating-interval">+1 ngày</span>
+                  </button>
+                  <button class="srs-rating-btn srs-hard" id="srs-btn-hard">
+                    <span class="srs-rating-icon">😬</span>
+                    <span class="srs-rating-label">Khó</span>
+                    <span class="srs-rating-interval" id="srs-int-hard">+2 ngày</span>
+                  </button>
+                  <button class="srs-rating-btn srs-good" id="srs-btn-good">
+                    <span class="srs-rating-icon">😊</span>
+                    <span class="srs-rating-label">Nhớ được</span>
+                    <span class="srs-rating-interval" id="srs-int-good">+4 ngày</span>
+                  </button>
+                  <button class="srs-rating-btn srs-easy" id="srs-btn-easy">
+                    <span class="srs-rating-icon">🎉</span>
+                    <span class="srs-rating-label">Dễ</span>
+                    <span class="srs-rating-interval" id="srs-int-easy">+7 ngày</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SRS Result -->
+          <div class="srs-result hidden" id="srs-result">
+            <div class="srs-result-emoji">🧠</div>
+            <h3>Hoàn Thành Phiên Ôn Tập!</h3>
+            <div class="srs-result-stats">
+              <div class="srs-result-item"><span id="srs-res-again">0</span><small>Quên</small></div>
+              <div class="srs-result-item good"><span id="srs-res-good">0</span><small>Nhớ được</small></div>
+              <div class="srs-result-item easy"><span id="srs-res-easy">0</span><small>Dễ</small></div>
+            </div>
+            <p class="srs-result-msg" id="srs-result-msg"></p>
+            <button class="btn btn-primary" id="srs-finish-btn" style="margin-top:1.5rem;width:100%">Xong</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- FOOTER — Premium Dark Blue -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-content" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-bottom:2rem;gap:2rem">
+
+          <!-- Brand -->
+          <div class="footer-brand">
+            <div class="footer-logo-text">
+              VocabFlow <span class="footer-badge-pro">PRO</span>
+            </div>
+            <p class="footer-tagline" style="font-size:0.78rem;color:hsl(220 15% 50%);margin-top:5px">
+              Smart Learning • Better Vocabulary
+            </p>
+          </div>
+
+          <!-- Center Nav -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem">
+            <div style="display:flex;gap:2rem">
+              <a href="#" style="color:hsl(220 15% 52%);text-decoration:none;font-size:0.82rem;font-family:'Nunito',sans-serif;font-weight:500;transition:color 0.2s"
+                onmouseover="this.style.color='hsl(214 90% 72%)'" onmouseout="this.style.color='hsl(220 15% 52%)'">Bài Học</a>
+              <a href="#" style="color:hsl(220 15% 52%);text-decoration:none;font-size:0.82rem;font-family:'Nunito',sans-serif;font-weight:500;transition:color 0.2s"
+                onmouseover="this.style.color='hsl(214 90% 72%)'" onmouseout="this.style.color='hsl(220 15% 52%)'">Ôn Tập</a>
+              <a href="#" style="color:hsl(220 15% 52%);text-decoration:none;font-size:0.82rem;font-family:'Nunito',sans-serif;font-weight:500;transition:color 0.2s"
+                onmouseover="this.style.color='hsl(214 90% 72%)'" onmouseout="this.style.color='hsl(220 15% 52%)'">Thư Viện</a>
+              <a href="#" style="color:hsl(220 15% 52%);text-decoration:none;font-size:0.82rem;font-family:'Nunito',sans-serif;font-weight:500;transition:color 0.2s"
+                onmouseover="this.style.color='hsl(214 90% 72%)'" onmouseout="this.style.color='hsl(220 15% 52%)'">Xếp Hạng</a>
+            </div>
+          </div>
+
+          <!-- Social -->
+          <div style="display:flex;gap:0.65rem;justify-content:flex-end">
+            <a href="#" title="Facebook" style="width:36px;height:36px;border-radius:50%;background:hsl(220 20% 16%);border:1px solid hsl(220 20% 22%);display:flex;align-items:center;justify-content:center;color:hsl(220 15% 55%);text-decoration:none;transition:all 0.25s ease"
+              onmouseover="this.style.background='hsl(214 90% 52%)';this.style.color='white';this.style.transform='translateY(-3px)'"
+              onmouseout="this.style.background='hsl(220 20% 16%)';this.style.color='hsl(220 15% 55%)';this.style.transform='translateY(0)'">
+              <i class="fa-brands fa-facebook-f" style="font-size:0.875rem"></i>
+            </a>
+            <a href="#" title="Instagram" style="width:36px;height:36px;border-radius:50%;background:hsl(220 20% 16%);border:1px solid hsl(220 20% 22%);display:flex;align-items:center;justify-content:center;color:hsl(220 15% 55%);text-decoration:none;transition:all 0.25s ease"
+              onmouseover="this.style.background='hsl(214 90% 52%)';this.style.color='white';this.style.transform='translateY(-3px)'"
+              onmouseout="this.style.background='hsl(220 20% 16%)';this.style.color='hsl(220 15% 55%)';this.style.transform='translateY(0)'">
+              <i class="fa-brands fa-instagram" style="font-size:0.875rem"></i>
+            </a>
+            <a href="#" title="YouTube" style="width:36px;height:36px;border-radius:50%;background:hsl(220 20% 16%);border:1px solid hsl(220 20% 22%);display:flex;align-items:center;justify-content:center;color:hsl(220 15% 55%);text-decoration:none;transition:all 0.25s ease"
+              onmouseover="this.style.background='hsl(214 90% 52%)';this.style.color='white';this.style.transform='translateY(-3px)'"
+              onmouseout="this.style.background='hsl(220 20% 16%)';this.style.color='hsl(220 15% 55%)';this.style.transform='translateY(0)'">
+              <i class="fa-brands fa-youtube" style="font-size:0.875rem"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-bottom" style="padding-top:1.25rem;border-top:1px solid hsl(220 20% 14%);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">
+          <p style="font-size:0.76rem;color:hsl(220 15% 38%);font-weight:500;margin:0">&copy; <span id="footer-year">2026</span> VocabFlow. All rights reserved.</p>
+          <p style="font-size:0.76rem;color:hsl(220 15% 32%);margin:0">Made with ❤️ for learners</p>
+        </div>
+      </div>
+    </footer>
+
+
+    <!-- Scroll-to-top button -->
+    <button id="scroll-top-btn" title="Lên đầu trang" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 15l-6-6-6 6"/>
+      </svg>
+    </button>
+
+    <!-- ===== SCRIPTS — thứ tự: config → services → components → utils → main ===== -->
+    <script src="./services/api.js"></script>
+    <script src="./services/auth.js"></script>
+    <script src="./services/decks.js"></script>
+    <script src="./services/groups.js"></script>
+    <script src="./services/ai.js"></script>
+    <script src="./utils/ui_utils.js"></script>
+    <script src="./components/srs.js"></script>
+    <script src="./components/notifications.js"></script>
+    <script src="./components/reminders.js"></script>
+    <script src="./components/pronunciation.js"></script>
+    <script src="./pages/group-controller.js"></script>
+    <script src="./pages/settings.js"></script>
+    <script src="./pages/progress.js"></script>
+    <script src="./pages/review.js"></script>
+    <script src="./components/audio-player.js"></script>
+    <script src="./pages/toeic.js"></script>
+    <script src="./pages/mocktest.js"></script>
+    <script src="./pages/main.js"></script>
+  </body>
+</html>

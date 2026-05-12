@@ -1,0 +1,24 @@
+# Root-level ignores (áp dụng cho toàn bộ repo)
+
+# Claude AI session files (memory, transcripts) — KHÔNG commit
+.claude/
+
+# Backend secrets & runtime
+backend/.env
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/audio_cache/
+backend/static/avatars/
+backend/static/toeic_audio/
+backend/static/toeic_images/
+
+# Logs
+*.log
+backend.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,205 @@
+<div class="page-view hidden" id="mocktest-view" style="padding:1.25rem 0">
+
+  <!-- ── SETUP SCREEN ─────────────────────────────────────────────────────── -->
+  <div id="mt-setup">
+    <div style="text-align:center;margin-bottom:1.75rem">
+      <div style="font-size:2.25rem;margin-bottom:.5rem">🎯</div>
+      <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:.3rem">Mock Test TOEIC</h2>
+      <p style="color:hsl(var(--muted-foreground));font-size:.9rem">Chọn dạng đề phù hợp và bắt đầu luyện thi</p>
+    </div>
+
+    <!-- Test type cards -->
+    <div class="mt-type-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem">
+      <div class="mt-type-card" data-type="mini" onclick="selectMTType(this,'mini')">
+        <div class="mt-type-icon">⚡</div>
+        <div class="mt-type-title">Mini Test</div>
+        <div class="mt-type-desc">~50 câu · 60 phút<br>Luyện tập nhanh</div>
+      </div>
+      <div class="mt-type-card" data-type="full" onclick="selectMTType(this,'full')">
+        <div class="mt-type-icon">📋</div>
+        <div class="mt-type-title">Full Test</div>
+        <div class="mt-type-desc">~200 câu · 120 phút<br>Đề thi đầy đủ</div>
+      </div>
+      <div class="mt-type-card" data-type="listening" onclick="selectMTType(this,'listening')">
+        <div class="mt-type-icon">🎧</div>
+        <div class="mt-type-title">Listening Only</div>
+        <div class="mt-type-desc">Part 1-4 · 45 phút<br>Tập trung Nghe</div>
+      </div>
+      <div class="mt-type-card" data-type="reading" onclick="selectMTType(this,'reading')">
+        <div class="mt-type-icon">📖</div>
+        <div class="mt-type-title">Reading Only</div>
+        <div class="mt-type-desc">Part 5-7 · 75 phút<br>Tập trung Đọc</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:1.25rem">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:1rem">📊 Lịch sử thi gần đây</div>
+      <div id="mt-history-list">
+        <div style="text-align:center;padding:1.5rem;color:hsl(var(--muted-foreground));font-size:.85rem">Đang tải...</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem">
+      <button id="mt-start-btn" class="mt-btn mt-btn-primary mt-btn-lg" onclick="startMockTest()" disabled>
+        Bắt đầu làm bài →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── EXAM SCREEN ──────────────────────────────────────────────────────── -->
+  <div id="mt-exam" style="display:none">
+    <!-- Sticky header -->
+    <div id="mt-exam-header" class="mt-exam-header" style="padding:.6rem 0;margin-bottom:1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+      <div style="font-weight:800;font-size:.9rem;color:hsl(var(--primary))">🎯 Mock Test</div>
+      <div id="mt-exam-type-badge" style="font-size:.75rem;background:hsl(var(--primary)/.1);color:hsl(var(--primary));padding:2px 8px;border-radius:6px;font-weight:700"></div>
+      <div id="mt-exam-progress" style="font-size:.85rem;color:hsl(var(--muted-foreground))">Câu 1/50</div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:.6rem">
+        <div id="mt-timer" style="font-family:monospace;font-size:.95rem;font-weight:800;color:hsl(var(--primary));background:hsl(var(--primary)/.08);padding:.25rem .65rem;border-radius:8px">60:00</div>
+        <button class="mt-btn mt-btn-danger" onclick="confirmSubmit()">Nộp bài</button>
+      </div>
+    </div>
+
+    <!-- Body: question area + navigator -->
+    <div class="mt-exam-layout" style="display:grid;grid-template-columns:1fr 200px;gap:1rem;align-items:start">
+
+      <!-- Question content -->
+      <div id="mt-question-wrap">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Navigator sidebar -->
+      <div id="mt-navigator" class="mt-navigator-panel" style="position:sticky;top:72px">
+        <div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:.85rem">
+          <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--muted-foreground));margin-bottom:.6rem">Câu hỏi</div>
+          <div id="mt-nav-grid" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+          <div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.3rem">
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:hsl(var(--muted-foreground))">
+              <span style="width:14px;height:14px;border-radius:3px;background:hsl(var(--primary));display:inline-block"></span> Đã trả lời
+            </div>
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:hsl(var(--muted-foreground))">
+              <span style="width:14px;height:14px;border-radius:3px;background:#e6a817;display:inline-block"></span> Đã đánh dấu
+            </div>
+            <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:hsl(var(--muted-foreground))">
+              <span style="width:14px;height:14px;border-radius:3px;background:hsl(var(--border));display:inline-block"></span> Chưa làm
+            </div>
+          </div>
+          <div style="margin-top:.85rem;border-top:1px solid hsl(var(--border)/.5);padding-top:.75rem">
+            <div id="mt-answered-count" style="font-size:.8rem;font-weight:700;color:hsl(var(--primary))">0 / 0 câu đã làm</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit confirm modal -->
+    <div id="mt-confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;padding:1rem">
+      <div style="background:hsl(var(--card));border-radius:14px;padding:1.75rem;max-width:400px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.25)">
+        <div style="font-size:1.1rem;font-weight:800;margin-bottom:.5rem">⚠️ Nộp bài?</div>
+        <div id="mt-confirm-msg" style="font-size:.88rem;color:hsl(var(--muted-foreground));margin-bottom:1.25rem">Bạn còn <b id="mt-unanswered-count">0</b> câu chưa trả lời. Bài sẽ không thể sửa sau khi nộp.</div>
+        <div style="display:flex;gap:.6rem;justify-content:flex-end">
+          <button class="mt-btn mt-btn-outline" onclick="closeConfirm()">Quay lại</button>
+          <button class="mt-btn mt-btn-danger" onclick="doSubmit()">Nộp bài ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULT SCREEN ────────────────────────────────────────────────────── -->
+  <div id="mt-result" style="display:none">
+    <!-- Score banner -->
+    <div style="text-align:center;padding:2rem 1rem;background:linear-gradient(135deg,hsl(var(--primary)/.12),hsl(var(--primary)/.04));border-radius:16px;margin-bottom:1.5rem;border:1px solid hsl(var(--primary)/.2)">
+      <div id="mt-result-emoji" style="font-size:3rem;margin-bottom:.6rem">🎉</div>
+      <div style="font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--muted-foreground));margin-bottom:.5rem">Điểm TOEIC Ước tính</div>
+      <div id="mt-result-total" style="font-size:3.5rem;font-weight:900;color:hsl(var(--primary));line-height:1">—</div>
+      <div style="font-size:.85rem;color:hsl(var(--muted-foreground));margin-top:.4rem">/990</div>
+      <div style="display:flex;justify-content:center;gap:2rem;margin-top:1.25rem">
+        <div style="text-align:center">
+          <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--muted-foreground))">Listening</div>
+          <div id="mt-result-listen" style="font-size:1.6rem;font-weight:800;color:#9f7aea">—</div>
+          <div style="font-size:.72rem;color:hsl(var(--muted-foreground))">/495</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--muted-foreground))">Reading</div>
+          <div id="mt-result-read" style="font-size:1.6rem;font-weight:800;color:#48bb78">—</div>
+          <div style="font-size:.72rem;color:hsl(var(--muted-foreground))">/495</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- By-part breakdown -->
+    <div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:1.25rem;margin-bottom:1.25rem">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:1rem">📊 Kết quả theo Part</div>
+      <div id="mt-result-bypart" class="mt-result-stats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.75rem"></div>
+    </div>
+
+    <!-- Time -->
+    <div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:1rem;margin-bottom:1.25rem;display:flex;gap:1.5rem;flex-wrap:wrap">
+      <div><span style="font-size:.75rem;font-weight:700;color:hsl(var(--muted-foreground));text-transform:uppercase">Thời gian làm bài</span>
+        <div id="mt-result-time" style="font-size:1.1rem;font-weight:800">—</div></div>
+      <div><span style="font-size:.75rem;font-weight:700;color:hsl(var(--muted-foreground));text-transform:uppercase">Tổng câu đúng</span>
+        <div id="mt-result-correct" style="font-size:1.1rem;font-weight:800">—</div></div>
+    </div>
+
+    <!-- Review toggle -->
+    <div style="margin-bottom:1.25rem">
+      <button class="mt-btn mt-btn-outline" onclick="toggleMTReview()" style="width:100%">
+        📋 Xem chi tiết từng câu
+      </button>
+    </div>
+
+    <div id="mt-review" style="display:none;margin-bottom:1.5rem"></div>
+
+    <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+      <button class="mt-btn mt-btn-primary" onclick="backToMTSetup()">Làm bài mới</button>
+      <button class="mt-btn mt-btn-outline" onclick="loadMTHistory()">Xem lịch sử</button>
+    </div>
+  </div>
+
+  <!-- ── STYLES ────────────────────────────────────────────────────────────── -->
+  <style>
+    .mt-type-card{
+      background:hsl(var(--card));border:2px solid hsl(var(--border));border-radius:14px;
+      padding:1.25rem;cursor:pointer;transition:all .18s;text-align:center;
+    }
+    .mt-type-card:hover{border-color:hsl(var(--primary)/.5);box-shadow:0 2px 12px rgba(0,0,0,.08)}
+    .mt-type-card.selected{border-color:hsl(var(--primary));background:hsl(var(--primary)/.06)}
+    .mt-type-icon{font-size:1.75rem;margin-bottom:.5rem}
+    .mt-type-title{font-weight:800;font-size:1rem;margin-bottom:.25rem}
+    .mt-type-desc{font-size:.8rem;color:hsl(var(--muted-foreground));line-height:1.5}
+
+    .mt-btn{padding:.42rem .9rem;border-radius:8px;border:none;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s;font-family:inherit;display:inline-flex;align-items:center;gap:.35rem}
+    .mt-btn-primary{background:hsl(var(--primary));color:#fff}.mt-btn-primary:hover{opacity:.87}
+    .mt-btn-outline{background:transparent;border:1.5px solid hsl(var(--border));color:hsl(var(--foreground))}.mt-btn-outline:hover{border-color:hsl(var(--primary));color:hsl(var(--primary))}
+    .mt-btn-danger{background:#e53e3e;color:#fff}.mt-btn-danger:hover{opacity:.87}
+    .mt-btn-lg{padding:.6rem 1.5rem;font-size:.95rem}
+    .mt-btn:disabled{opacity:.45;cursor:not-allowed}
+
+    .mt-option{display:flex;align-items:flex-start;gap:.6rem;padding:.7rem .9rem;border:1.5px solid hsl(var(--border));border-radius:10px;cursor:pointer;transition:all .15s;margin-bottom:.45rem;font-size:.9rem}
+    .mt-option:hover{border-color:hsl(var(--primary)/.5);background:hsl(var(--primary)/.04)}
+    .mt-option.selected{border-color:hsl(var(--primary));background:hsl(var(--primary)/.09)}
+    .mt-option.correct{border-color:#38a169;background:#f0fff4;color:#276749}
+    .mt-option.wrong{border-color:#e53e3e;background:#fff5f5;color:#c53030}
+    .mt-option-label{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0;background:hsl(var(--muted)/.5);color:hsl(var(--muted-foreground))}
+    .mt-option.selected .mt-option-label{background:hsl(var(--primary));color:#fff}
+    .mt-option.correct .mt-option-label{background:#38a169;color:#fff}
+    .mt-option.wrong .mt-option-label{background:#e53e3e;color:#fff}
+
+    .mt-nav-btn{width:28px;height:28px;border-radius:6px;border:1.5px solid hsl(var(--border));font-size:.72rem;font-weight:700;cursor:pointer;background:hsl(var(--muted)/.4);color:hsl(var(--muted-foreground));transition:all .12s;display:flex;align-items:center;justify-content:center;padding:0}
+    .mt-nav-btn.answered{background:hsl(var(--primary));border-color:hsl(var(--primary));color:#fff}
+    .mt-nav-btn.flagged{background:#e6a817;border-color:#e6a817;color:#fff}
+    .mt-nav-btn.current{box-shadow:0 0 0 2.5px hsl(var(--primary)/.5)}
+
+    .mt-part-badge{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:5px;margin-right:.4rem}
+    .mt-passage-box{background:hsl(var(--muted)/.3);border:1px solid hsl(var(--border));border-radius:10px;padding:1.1rem;margin-bottom:1rem;font-size:.875rem;line-height:1.75;white-space:pre-wrap;max-height:320px;overflow-y:auto}
+
+    .mt-result-part-card{background:hsl(var(--card));border:1.5px solid hsl(var(--border));border-radius:10px;padding:.9rem 1rem;text-align:center}
+    .mt-result-part-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(var(--muted-foreground))}
+    .mt-result-part-val{font-size:1.4rem;font-weight:800;color:hsl(var(--primary));margin:.15rem 0 .1rem}
+    .mt-result-part-sub{font-size:.72rem;color:hsl(var(--muted-foreground))}
+
+    @media(max-width:640px){
+      #mt-exam > div:nth-child(2){grid-template-columns:1fr}
+      #mt-navigator{position:static}
+    }
+  </style>
+</div>

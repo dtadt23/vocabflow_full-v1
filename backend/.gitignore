@@ -1,0 +1,33 @@
+# ── Python runtime ─────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environment ─────────────────────────────────────────────────────────
+.venv/
+env/
+venv/
+
+# ── Secrets — KHÔNG BAO GIỜ commit ────────────────────────────────────────────
+.env
+
+# ── Runtime cache & uploads (sinh ra lúc chạy, không cần track) ───────────────
+audio_cache/
+static/avatars/
+static/toeic_audio/
+static/toeic_images/
+
+# ── Logs ───────────────────────────────────────────────────────────────────────
+*.log
+
+# ── IDE / OS ───────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak
+
+# ── MongoDB dump (nếu export local) ───────────────────────────────────────────
+vocabflow_db_dump/

@@ -1,0 +1,320 @@
+<div class="page-view hidden" id="review-view">
+          <h2 class="page-title">Ôn Tập Kiến Thức</h2>
+          <p class="page-subtitle">Kiểm tra lại trí nhớ của bạn qua các bài tập trắc nghiệm và điền từ.</p>
+
+          <div class="data-card review-setup-card" id="review-setup">
+            <div class="setup-content">
+              <h3>Chọn Cấu Hình Ôn Tập</h3>
+              <div class="row" style="margin-bottom:1.5rem">
+                <div class="form-group col">
+                  <label>Chọn Bộ Từ:</label>
+                  <select class="select-input" id="review-deck-select">
+                    <option value="all">Tất cả các bộ từ</option>
+                  </select>
+                </div>
+                <div class="form-group col">
+                  <label>Số lượng câu hỏi:</label>
+                  <select class="select-input" id="review-count-select">
+                    <option value="10">10 câu</option>
+                    <option value="20">20 câu</option>
+                    <option value="50">50 câu</option>
+                    <option value="all">Tất cả</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mode-selection-grid">
+
+                <!-- TỪ CẦN XEM LẠI MODE CARD -->
+                <div class="mode-card mode-card-review-needed" id="mode-review-needed">
+                  <div class="mode-icon mode-icon-review-needed">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                    </svg>
+                  </div>
+                  <h4>Từ Cần Xem Lại</h4>
+                  <p>Ôn lại các từ bạn đánh dấu cần xem lại và từ SRS đã đến hạn.</p>
+                  <div class="rn-stats">
+                    <span class="rn-badge rn-badge--review">
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                      <span id="rn-review-count">0</span> cần xem lại
+                    </span>
+                    <span class="rn-badge rn-badge--srs">
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="21 3 21 9 15 9"/></svg>
+                      <span id="rn-srs-count">0</span> SRS đến hạn
+                    </span>
+                  </div>
+                  <!-- Bộ từ nhóm thông báo -->
+                  <div class="rn-group-chip hidden" id="rn-group-chip">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Có từ cần ôn ở <b id="rn-group-name">bộ từ nhóm</b>
+                  </div>
+                  <!-- Lọc theo bộ từ -->
+                  <select id="review-needed-deck-select" class="select-input" style="width:100%;margin-bottom:0.75rem;font-size:0.83rem">
+                    <option value="all">📚 Tất cả bộ từ</option>
+                  </select>
+                  <p class="rn-empty-msg" id="rn-empty-msg">🎉 Hôm nay không có từ nào cần ôn!</p>
+                  <div style="display:flex;gap:8px;margin-top:auto">
+                    <button class="btn btn-primary" style="flex:1" id="start-review-needed-quiz-btn" disabled>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                      Trắc Nghiệm
+                    </button>
+                    <button class="btn btn-outline" style="flex:1" id="start-review-needed-fill-btn" disabled>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                      Điền Từ
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mode-card" id="mode-quiz">
+                  <div class="mode-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 11 12 14 22 4"/>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                  </div>
+                  <h4>Trắc Nghiệm</h4>
+                  <p>Chọn đáp án đúng từ 4 lựa chọn.</p>
+                  <button class="btn btn-primary btn-full" id="start-quiz-btn">Bắt Đầu</button>
+                </div>
+                <div class="mode-card" id="mode-fill">
+                  <div class="mode-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="4 7 4 4 20 4 20 7"/>
+                      <line x1="9" y1="20" x2="15" y2="20"/>
+                      <line x1="12" y1="4" x2="12" y2="20"/>
+                    </svg>
+                  </div>
+                  <h4>Điền Từ</h4>
+                  <p>Gõ lại từ vựng dựa trên nghĩa gợi ý.</p>
+                  <button class="btn btn-primary btn-full" id="start-fill-btn">Bắt Đầu</button>
+                </div>
+                <!-- SRS MODE CARD -->
+                <div class="mode-card mode-card-srs" id="mode-srs">
+                  <div class="mode-icon mode-icon-srs">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56"/><polyline points="21 3 21 9 15 9"/>
+                    </svg>
+                  </div>
+                  <h4>Ôn Lặp Lại Ngắt Quãng</h4>
+                  <p>Hệ thống nhắc ôn đúng lúc — không bao giờ quên từ đã học.</p>
+                  <div class="srs-stats-preview">
+                    <span id="srs-due-count-badge">0 từ đến hạn</span>
+                    <span id="srs-today-count-badge">0 từ hôm nay</span>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:auto">
+                    <button class="btn btn-primary" style="flex:1" id="start-srs-due-btn">Ôn Đến Hạn</button>
+                    <button class="btn btn-outline" style="flex:1" id="start-srs-today-btn">Từ Hôm Nay</button>
+                  </div>
+                </div>
+
+                <!-- PRONUNCIATION MODE CARD -->
+                <div class="mode-card mode-card-pronun" id="mode-pronun">
+                  <div class="mode-icon mode-icon-pronun">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                      <line x1="12" y1="19" x2="12" y2="23"/>
+                      <line x1="8" y1="23" x2="16" y2="23"/>
+                    </svg>
+                  </div>
+                  <h4>Luyện Phát Âm AI</h4>
+                  <p>Nghe phát âm chuẩn → Đọc to → AI chấm điểm & sửa lỗi chi tiết.</p>
+                  <button class="btn btn-primary btn-full" id="start-pronun-btn">Bắt Đầu</button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- PRONUNCIATION GAME OVERLAY -->
+          <div class="pronun-overlay hidden" id="pronun-overlay">
+            <div class="pronun-game-modal">
+
+              <!-- Header -->
+              <div class="pronun-game-header">
+                <div class="pronun-header-info">
+                  <span class="pronun-mode-label">🎙️ Luyện Phát Âm AI</span>
+                  <div class="pronun-progress-row">
+                    <span id="pronun-current-num">1</span>
+                    <span style="opacity:.4">/</span>
+                    <span id="pronun-total-num">10</span>
+                    <div class="pronun-progress-track">
+                      <div class="pronun-progress-fill" id="pronun-progress-fill"></div>
+                    </div>
+                    <!-- M7-FIX: element này bị thiếu, pronunciation.js cần để hiện điểm TB -->
+                    <span style="font-size:.75rem;opacity:.7;margin-left:6px;white-space:nowrap">
+                      TB: <strong id="pronun-avg-score">—</strong>
+                    </span>
+                  </div>
+                </div>
+                <button class="pronun-game-close" id="pronun-game-close">✕</button>
+              </div>
+
+              <!-- Card chính -->
+              <div class="pronun-game-card">
+
+                <!-- Từ cần phát âm -->
+                <div class="pronun-word-section">
+                  <p class="pronun-word-meaning" id="pg-meaning"></p>
+                  <h1 class="pronun-word" id="pg-word"></h1>
+                  <p class="pronun-ipa" id="pg-ipa"></p>
+                </div>
+
+                <!-- Nghe phát âm chuẩn -->
+                <button class="pronun-listen-btn" id="pg-listen-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  Nghe phát âm chuẩn
+                </button>
+
+                <!-- Khu vực ghi âm -->
+                <div class="pronun-mic-area">
+
+                  <!-- Idle state -->
+                  <div class="pg-state" id="pg-state-idle">
+                    <button class="pg-mic-btn" id="pg-mic-start">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    </button>
+                    <p class="pg-state-label">Nhấn để ghi âm</p>
+                    <span id="pg-engine-badge" style="font-size:.7rem;opacity:.55;margin-top:4px;display:block"></span>
+                  </div>
+
+                  <!-- Recording state -->
+                  <div class="pg-state hidden" id="pg-state-recording">
+                    <div class="pg-wave-ring">
+                      <div class="pg-wave-bars">
+                        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      </div>
+                    </div>
+                    <p class="pg-state-label recording">Đang ghi âm — đọc to từ trên</p>
+                    <button class="pg-stop-btn" id="pg-mic-stop">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                      Dừng & Phân tích
+                    </button>
+                  </div>
+
+                  <!-- Analyzing state -->
+                  <div class="pg-state hidden" id="pg-state-analyzing">
+                    <div class="pg-spinner"></div>
+                    <p class="pg-state-label">AI đang phân tích phát âm...</p>
+                  </div>
+
+                  <!-- Final result state (kết thúc toàn bộ phiên) -->
+                  <div class="pg-state hidden" id="pg-state-final">
+                    <div class="pg-final-card">
+                      <div class="pg-final-emoji" id="pg-final-emoji">🎉</div>
+                      <div class="pg-final-title" id="pg-final-title">Hoàn thành!</div>
+                      <div class="pg-final-stats">
+                        <div class="pg-final-stat">
+                          <span class="pg-final-val" id="pg-final-avg">—</span>
+                          <span class="pg-final-lbl">Điểm TB</span>
+                        </div>
+                        <div class="pg-final-stat">
+                          <span class="pg-final-val" id="pg-final-best">—</span>
+                          <span class="pg-final-lbl">Cao nhất</span>
+                        </div>
+                        <div class="pg-final-stat">
+                          <span class="pg-final-val" id="pg-final-words">—</span>
+                          <span class="pg-final-lbl">Số từ</span>
+                        </div>
+                      </div>
+                      <div id="pg-final-breakdown"></div>
+                      <button class="pg-next-btn" id="pg-final-close-btn">Xong ✓</button>
+                    </div>
+                  </div>
+
+                  <!-- Result state -->
+                  <div class="pg-state hidden" id="pg-state-result">
+                    <div class="pg-result-card">
+                      <div class="pg-score-row">
+                        <div class="pg-score-ring" id="pg-score-ring">
+                          <svg viewBox="0 0 64 64" class="pg-score-svg">
+                            <circle class="pg-score-bg" cx="32" cy="32" r="26"/>
+                            <circle class="pg-score-arc" cx="32" cy="32" r="26" id="pg-score-arc"/>
+                          </svg>
+                          <span class="pg-score-num" id="pg-score-num">0</span>
+                        </div>
+                        <div class="pg-verdict-col">
+                          <div class="pg-verdict" id="pg-verdict"></div>
+                          <div class="pg-verdict-sub" id="pg-verdict-sub"></div>
+                        </div>
+                      </div>
+                      <div class="pg-feedback-list" id="pg-feedback-list"></div>
+                    </div>
+                    <div class="pg-result-actions">
+                      <button class="pg-retry-btn" id="pg-retry-btn">🎙️ Thử lại</button>
+                      <button class="pg-next-btn" id="pg-next-btn">Từ tiếp →</button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Lịch sử điểm phiên này -->
+              <div class="pronun-session-scores" id="pronun-session-scores"></div>
+
+            </div>
+          </div>
+
+          <div class="review-game-container hidden" id="review-game-container">
+            <div class="game-header-bar">
+              <div class="game-stats">
+                <span class="stat-badge">Câu: <b id="game-current-q">1</b>/<span id="game-total-q">50</span></span>
+                <span class="stat-badge success">Đúng: <b id="game-score">0</b></span>
+              </div>
+              <div id="game-timer-container" style="display:flex;align-items:center;gap:8px;font-weight:700;color:#ef4444">
+                <i class="fa-solid fa-clock"></i>
+                <span id="review-timer-val">15</span>s
+              </div>
+              <button class="btn btn-ghost btn-sm" id="exit-review-btn">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+                Thoát
+              </button>
+            </div>
+            <div class="game-card">
+              <div class="question-section">
+                <span class="question-label">Định nghĩa / Nghĩa của từ:</span>
+                <h2 class="question-text" id="question-text"></h2>
+                <p class="question-hint hidden" id="question-hint"></p>
+              </div>
+              <div class="quiz-area hidden" id="quiz-area">
+                <div class="options-grid" id="quiz-options-container"></div>
+              </div>
+              <div class="fill-area hidden" id="fill-area">
+                <div class="fill-input-wrapper">
+                  <input type="text" class="fill-input" id="fill-input" placeholder="Nhập từ vựng tiếng Anh..." autocomplete="off"/>
+                  <button class="btn btn-primary" id="submit-fill-btn">Kiểm Tra</button>
+                </div>
+                <div class="virtual-keyboard-hint">Gợi ý: Nhấn Enter để kiểm tra</div>
+              </div>
+              <div class="feedback-section hidden" id="feedback-section">
+                <div class="feedback-message" id="feedback-message"></div>
+                <div class="feedback-detail" id="feedback-detail"></div>
+                <button class="btn btn-outline" id="next-question-btn">Câu Tiếp Theo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="review-result-card hidden" id="review-result-card">
+            <div class="result-content">
+              <div class="result-icon-wrapper"></div>
+              <h2>Hoàn Thành Ôn Tập!</h2>
+              <p>Bạn đã hoàn thành phiên ôn tập này.</p>
+              <div class="result-stats-grid">
+                <div class="result-stat">
+                  <span class="stat-value" id="final-score">0/0</span>
+                  <span class="stat-label">Câu đúng</span>
+                </div>
+                <div class="result-stat">
+                  <span class="stat-value" id="final-percent">0%</span>
+                  <span class="stat-label">Tỷ lệ</span>
+                </div>
+              </div>
+              <div class="result-actions">
+                <button class="btn btn-primary" id="review-again-btn">Ôn Tập Tiếp</button>
+                <button class="btn btn-outline" id="back-to-dashboard-btn">Về Dashboard</button>
+              </div>
+            </div>
+          </div>
+        </div>

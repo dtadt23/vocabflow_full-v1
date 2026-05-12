@@ -1,0 +1,40 @@
+<div class="page-view hidden" id="toeic-view">
+
+  <!-- ── Top Nav ─────────────────────────────────────────────── -->
+  <div class="vp-top-nav">
+    <button class="vp-nav-btn active" data-pane="skill" onclick="vpNav(this,'skill')">
+      <i class="fa fa-layer-group"></i> Luyện theo Kỹ năng
+    </button>
+    <button class="vp-nav-btn" data-pane="sets" onclick="vpNav(this,'sets')">
+      <i class="fa fa-book-open"></i> Luyện Đề
+    </button>
+    <button class="vp-nav-btn" data-pane="errorbook" onclick="vpNav(this,'errorbook')">
+      <i class="fa fa-times-circle"></i> Câu Sai
+    </button>
+  </div>
+
+  <!-- ── Luyện theo Kỹ năng ──────────────────────────────────── -->
+  <div class="vp-pane" id="vp-pane-skill">
+    <div class="vp-skill-tabs-wrap">
+      <button class="vp-skill-tab active" data-skill="nghe" onclick="vpSkillTab(this,'nghe')">🎧 NGHE</button>
+      <button class="vp-skill-tab" data-skill="doc"  onclick="vpSkillTab(this,'doc')">📖 ĐỌC</button>
+    </div>
+    <div id="vp-skill-nghe" class="vp-part-list"></div>
+    <div id="vp-skill-doc"  class="vp-part-list" style="display:none"></div>
+  </div>
+
+  <!-- ── Luyện Đề ────────────────────────────────────────────── -->
+  <div class="vp-pane" id="vp-pane-sets" style="display:none">
+    <div id="vp-sets-content">
+      <div class="vp-spinner"><i class="fa fa-spinner fa-spin"></i> Đang tải bộ đề...</div>
+    </div>
+  </div>
+
+  <!-- ── Câu Sai ─────────────────────────────────────────────── -->
+  <div class="vp-pane" id="vp-pane-errorbook" style="display:none">
+    <div id="vp-error-content">
+      <div class="vp-spinner"><i class="fa fa-spinner fa-spin"></i> Đang tải...</div>
+    </div>
+  </div>
+
+</div>

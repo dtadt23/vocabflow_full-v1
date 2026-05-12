@@ -1,0 +1,115 @@
+<div class="page-view hidden" id="settings-view">
+          <h2 class="page-title">Cài Đặt Tài Khoản & Ứng Dụng</h2>
+          <p class="page-subtitle">Quản lý thông tin cá nhân và giao diện.</p>
+
+          <!-- Avatar Upload Card -->
+          <div class="data-card" style="margin-bottom:1.5rem;text-align:center;padding:2rem">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.75rem">
+              <div id="settings-avatar-circle"
+                style="width:96px;height:96px;border-radius:50%;cursor:pointer;position:relative;overflow:hidden;border:3px solid hsl(0 0% 100% / 0.9);box-shadow:0 4px 24px hsl(214 90% 52% / 0.25),0 0 0 4px hsl(214 90% 52% / 0.12);transition:transform 0.2s,box-shadow 0.2s;display:flex;align-items:center;justify-content:center"
+                onmouseenter="document.getElementById('settings-avatar-overlay').style.opacity='1';this.style.transform='scale(1.04)'"
+                onmouseleave="document.getElementById('settings-avatar-overlay').style.opacity='0';this.style.transform='scale(1)'"
+                onclick="document.getElementById('avatar-file-input').click()" title="Nhấn để đổi ảnh">
+                <img id="settings-avatar-img" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%">
+                <span id="settings-avatar-initials" style="font-size:2rem;font-weight:800;color:white">?</span>
+                <div id="settings-avatar-overlay" style="position:absolute;inset:0;background:hsl(0 0% 0% / 0.4);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity 0.2s;color:white;font-size:0.72rem;font-weight:700">
+                  <i class="fa-solid fa-camera" style="font-size:1.2rem"></i>
+                  <span>Đổi ảnh</span>
+                </div>
+              </div>
+              <input type="file" id="avatar-file-input" accept="image/*" style="display:none">
+              <p id="settings-username-display" style="font-size:1.05rem;font-weight:700;margin:0;color:hsl(var(--foreground))">Học viên</p>
+              <p style="font-size:0.78rem;color:hsl(var(--muted-foreground));margin:0">Nhấn vào ảnh để thay đổi ảnh đại diện</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="data-card settings-section">
+              <h3>Thông Tin Tài Khoản</h3>
+              <div class="form-group">
+                <label>Email / Tên người dùng</label>
+                <input type="email" id="setting-email" disabled style="background-color:var(--muted)"/>
+              </div>
+              <div class="form-group">
+                <label>Mật Khẩu Mới (Bỏ trống nếu không đổi)</label>
+                <input type="password" id="setting-new-password" placeholder="Nhập mật khẩu mới..."/>
+              </div>
+              <div class="form-group">
+                <label>Xác Nhận Mật Khẩu</label>
+                <input type="password" id="setting-confirm-password" placeholder="Nhập lại mật khẩu mới..."/>
+              </div>
+              <button class="btn btn-danger" id="logout-settings-btn" style="margin-top:1rem;width:100%">
+                Đăng Xuất
+              </button>
+            </div>
+
+            <!-- Notification Settings Card -->
+            <div class="data-card settings-section">
+              <h3>Nhắc Nhở Ôn Tập</h3>
+              <div class="form-group">
+                <label>Thông Báo Trình Duyệt</label>
+                <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0.75rem">
+                  Nhận thông báo khi có từ cần ôn — ngay cả khi đang mở tab khác.
+                </p>
+                <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                  <button class="btn btn-outline btn-sm" id="btn-request-notif" style="display:flex;align-items:center;gap:0.4rem">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    Bật thông báo
+                  </button>
+                  <span id="notif-permission-status" style="font-size:0.78rem;color:hsl(var(--muted-foreground))">
+                    Chưa cấp quyền
+                  </span>
+                </div>
+              </div>
+              <div class="form-group" style="margin-top:0.5rem">
+                <label>Nhắc In-App</label>
+                <p class="text-secondary" style="font-size:0.8rem;margin-bottom:0.75rem">
+                  Hiện banner nhắc ôn tập khi mở app (1 lần / ngày).
+                </p>
+                <div style="display:flex;align-items:center;gap:0.75rem">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-inapp-reminder" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <span style="font-size:0.82rem;color:hsl(var(--muted-foreground))">Bật nhắc nhở</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-card settings-section">
+              <h3>Cấu Hình Học Tập & Giao Diện</h3>
+              <div class="form-group">
+                <label for="setting-daily-goal">Mục Tiêu Hàng Ngày (Số từ)</label>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <input type="number" id="setting-daily-goal" min="1" max="100" value="5" style="width:80px"/>
+                  <span class="text-secondary">từ / ngày</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="setting-theme">Giao Diện</label>
+                <select id="setting-theme" class="select-input">
+                  <option value="light">Sáng (Light Mode)</option>
+                  <option value="dark">Tối (Dark Mode)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-top:1rem;padding-top:1rem;border-top:1px dashed rgba(0,0,0,0.1)">
+                <label for="setting-voice">Giáo Viên Hướng Dẫn (Giọng AI)</label>
+                <div style="display:flex;gap:10px;align-items:center">
+                  <select id="setting-voice" class="select-input" style="flex:1">
+                    <option value="default">Đang tải danh sách giọng...</option>
+                  </select>
+                  <button class="btn btn-outline btn-sm" id="refresh-voices-btn" type="button" title="Tải lại danh sách giọng" style="padding:0 8px;flex-shrink:0">
+                    <i class="fa-solid fa-rotate"></i>
+                  </button>
+                  <button class="btn btn-outline btn-sm" id="test-user-voice-btn" type="button" title="Nghe thử giọng này">
+                    <i class="fa-solid fa-volume-high"></i>
+                  </button>
+                </div>
+                <p class="text-secondary" style="font-size:0.75rem;margin-top:5px">Sử dụng công nghệ Neural TTS chất lượng cao.</p>
+              </div>
+              <div class="setting-actions" style="margin-top:20px">
+                <button class="btn btn-primary" id="save-settings-btn" style="width:100%">Lưu Thay Đổi</button>
+              </div>
+            </div>
+          </div>
+        </div>

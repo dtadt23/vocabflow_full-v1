@@ -1,0 +1,282 @@
+<div class="main-grid" id="dashboard-view">
+          <div class="sidebar">
+
+            <!-- ── Deck Selector Card ── -->
+            <div class="my-decks-card" style="padding:0.9rem">
+
+              <!-- Active deck display + toggle -->
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;cursor:pointer" onclick="toggleDeckPanel()">
+                <div style="display:flex;align-items:center;gap:0.5rem;min-width:0">
+                  <span id="active-deck-icon" style="font-size:1rem;flex-shrink:0">📖</span>
+                  <span id="active-deck-label" style="font-size:0.85rem;font-weight:700;color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chọn bộ từ...</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0">
+                  <button class="btn btn-outline btn-sm" id="create-deck-btn" onclick="event.stopPropagation();handleOpenDeckModal()" style="padding:4px 10px;font-size:0.75rem">＋ Tạo</button>
+                  <span id="deck-panel-chevron" style="font-size:0.8rem;color:hsl(var(--muted-foreground));transition:transform .2s">▼</span>
+                </div>
+              </div>
+
+              <!-- Dropdown panel -->
+              <div id="deck-dropdown-panel" style="display:none;margin-top:0.75rem;border-top:1px solid hsl(var(--border)/0.5);padding-top:0.75rem">
+
+                <!-- Tab bar -->
+                <div style="display:flex;gap:0.3rem;background:hsl(var(--muted)/0.5);border-radius:8px;padding:3px;margin-bottom:0.6rem">
+                  <button id="tab-btn-mine" onclick="switchDeckTab('mine')"
+                    style="flex:1;padding:4px 0;font-size:0.75rem;font-weight:700;border:none;border-radius:6px;cursor:pointer;transition:all .15s;background:hsl(var(--primary));color:#fff">
+                    Của tôi
+                  </button>
+                  <button id="tab-btn-group" onclick="switchDeckTab('group')"
+                    style="flex:1;padding:4px 0;font-size:0.75rem;font-weight:700;border:none;border-radius:6px;cursor:pointer;transition:all .15s;background:transparent;color:hsl(var(--muted-foreground))">
+                    🏫 Nhóm
+                  </button>
+                </div>
+
+                <!-- Tab: Của tôi -->
+                <div id="deck-panel-mine">
+                  <input type="text" id="search-deck-input" placeholder="Tìm bộ từ..."
+                    style="width:100%;padding:6px 10px;font-size:0.8rem;border-radius:8px;border:1px solid hsl(var(--border)/0.6);background:hsl(var(--card)/0.7);box-sizing:border-box;margin-bottom:0.5rem;outline:none">
+                  <div class="deck-list" id="deck-list" style="max-height:200px"></div>
+                </div>
+
+                <!-- Tab: Nhóm -->
+                <div id="deck-panel-group" style="display:none">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+                    <span style="font-size:0.72rem;color:hsl(var(--muted-foreground))">Bộ từ từ nhóm của bạn</span>
+                    <a href="./group.html" style="font-size:0.72rem;font-weight:700;color:hsl(var(--primary));text-decoration:none">Quản lý →</a>
+                  </div>
+                  <div id="group-deck-list" style="display:flex;flex-direction:column;gap:0.3rem;max-height:200px;overflow-y:auto"></div>
+                  <div id="group-deck-empty" style="display:none;text-align:center;padding:1rem 0;font-size:0.8rem;color:hsl(var(--muted-foreground))">
+                    Chưa có bộ từ nhóm.<br>
+                    <a href="./group.html" style="color:hsl(var(--primary));font-weight:700">Tham gia nhóm →</a>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- hidden compat -->
+            <div id="group-decks-card" style="display:none"></div>
+
+            <div class="word-list-card visible" id="word-list-card">
+              <div class="word-list-header">
+                <h3>Danh Sách Từ</h3>
+                <span class="badge" id="word-list-badge">0 từ</span>
+              </div>
+              <div class="word-list" id="word-list"></div>
+            </div>
+          </div>
+
+          <div class="learning-area">
+            <div class="placeholder" id="placeholder">
+              <div class="welcome-hero">
+                <span class="welcome-hero-icon">📚</span>
+                <h2 class="welcome-hero-title">Chào mừng đến với VocabFlow!</h2>
+                <p class="welcome-hero-sub">Chọn một bộ từ bên trái để bắt đầu học,<br>hoặc tạo bộ từ mới để khởi đầu hành trình.</p>
+                <button class="btn btn-primary" onclick="handleOpenDeckModal()">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                  Tạo bộ từ đầu tiên
+                </button>
+              </div>
+            </div>
+
+            <div class="learning-content" id="learning-content">
+              <div class="controls">
+                <div class="control-buttons">
+                  <button class="btn btn-outline" id="shuffle-btn">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/>
+                      <path d="M15 15l6 6"/><path d="M4 4l5 5"/>
+                    </svg>
+                    Xáo Trộn
+                  </button>
+                  <button class="btn btn-outline" id="reset-btn">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                      <path d="M21 3v5h-5"/>
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                      <path d="M8 16H3v5"/>
+                    </svg>
+                    Đặt Lại
+                  </button>
+                </div>
+                <div class="word-indicator">
+                  Từ <span id="current-indicator">0</span> trên <span id="total-indicator">0</span>
+                </div>
+              </div>
+
+              <div class="flashcard-container">
+                <div class="flip-card" id="flashcard">
+                  <div class="flip-card-inner">
+                    <div class="flip-card-front learning-card">
+                      <div class="card-content">
+                        <div class="word-section">
+                          <h2 class="word-text" id="word-text" lang="en" translate="no"></h2>
+                          <p class="word-ipa" id="word-ipa" lang="en" translate="no"></p>
+                          <span id="word-type-badge" class="word-type-badge"></span>
+                          <p class="card-hint">Nhấp để xem nghĩa</p>
+                        </div>
+                        <button class="btn btn-ghost pronunciation-btn" id="pronunciation-btn" type="button"
+                          onmousedown="event.preventDefault(); event.stopPropagation(); return false;">
+                          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                          </svg>
+                          Phát Âm
+                        </button>
+                      </div>
+                    </div>
+                    <div class="flip-card-back learning-card">
+                      <div class="card-content">
+                        <div class="meaning-section">
+                          <h3 class="meaning-text" id="meaning-text" lang="vi" translate="no"></h3>
+                          <div class="example-box" id="example-box"></div>
+                        </div>
+                        <p class="card-hint">Nhấp để lật lại</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="action-buttons" id="action-buttons">
+                  <button class="btn btn-review" id="review-btn" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                    </svg>
+                    Cần Xem Lại
+                  </button>
+                  <button class="btn btn-ghost" id="flip-back-btn">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                      <path d="M21 3v5h-5"/>
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                      <path d="M8 16H3v5"/>
+                    </svg>
+                    Lật
+                  </button>
+                  <button class="btn btn-learned" id="learned-btn" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    Đã Học
+                  </button>
+                </div>
+              </div>
+
+              <div class="navigation-controls">
+                <button class="btn btn-outline btn-lg" id="prev-btn" type="button">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6"/>
+                  </svg>
+                  Trước
+                </button>
+                <div class="progress-dots" id="progress-dots"></div>
+                <button class="btn btn-outline btn-lg" id="next-btn" type="button">
+                  Tiếp
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Keyboard hints — hidden on mobile via CSS -->
+              <div class="kb-hints" id="kb-hints">
+                <span class="kb-hint"><kbd>←</kbd> Trước</span>
+                <span class="kb-hint"><kbd>Space</kbd> Lật thẻ</span>
+                <span class="kb-hint"><kbd>1</kbd> Cần xem lại</span>
+                <span class="kb-hint"><kbd>2</kbd> Đã học</span>
+                <span class="kb-hint"><kbd>→</kbd> Tiếp</span>
+              </div>
+
+              <!-- PROGRESS CARD — Cleaned up -->
+              <div class="progress-card visible horizontal-progress" id="progress-card">
+                <div class="progress-header">
+                  <div class="progress-title">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <h3>Tiến Độ Học Tập</h3>
+                  </div>
+                  <!-- progress-count hidden via CSS -->
+                  <div class="progress-count">
+                    <span id="current-word">0</span> / <span id="total-words">0</span> từ
+                  </div>
+                  <!-- streak-xp-display hidden via CSS -->
+                  <div class="streak-xp-display">
+                    <span id="dashboard-streak">0 Ngày 🔥</span>
+                    <span id="dashboard-xp">0 XP ⚡</span>
+                  </div>
+                </div>
+
+                <div class="progress-horizontal-grid">
+                  <div class="progress-item" id="daily-goal-container">
+                    <div class="progress-label">
+                      <span>🎯 Mục tiêu: <span id="daily-goal-text">0/0 từ</span></span>
+                    </div>
+                    <div class="progress-bar" style="height:10px">
+                      <div class="progress-fill" id="daily-goal-progress"
+                        style="background:linear-gradient(90deg,hsl(214 90% 52%),hsl(200 90% 55%));width:0%"></div>
+                    </div>
+                    <p id="daily-goal-message" class="text-secondary" style="font-size:0.7rem;margin-top:5px">
+                      Hãy học thêm để đạt mục tiêu!
+                    </p>
+                  </div>
+
+                  <div class="progress-item">
+                    <div class="progress-label">
+                      <span>📚 Phiên học: <span id="session-percentage">0%</span></span>
+                    </div>
+                    <div class="progress-bar">
+                      <div class="progress-fill gradient-primary" id="session-progress"></div>
+                    </div>
+                  </div>
+
+                  <div class="progress-item">
+                    <div class="progress-label">
+                      <span>✅ Đã thuộc: <span id="learned-percentage">0%</span></span>
+                    </div>
+                    <div class="progress-bar">
+                      <div class="progress-fill gradient-success" id="learned-progress"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- stats hidden via CSS but kept for JS -->
+                <div class="progress-stats">
+                  <div class="stat-item">
+                    <div class="stat-value">
+                      <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                      </svg>
+                      <span id="reviewed-count">0</span>
+                    </div>
+                    <p>Đã Xem</p>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value stat-success">
+                      <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/>
+                        <polyline points="16,7 22,7 22,13"/>
+                      </svg>
+                      <span id="learned-count">0</span>
+                    </div>
+                    <p>Đã Học</p>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value stat-warning">
+                      <span id="remaining-count">0</span>
+                    </div>
+                    <p>Cần Học</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="completion-message" id="completion-message">
+                <h2>Chúc mừng! 🎉</h2>
+                <p>Bạn đã hoàn thành bộ từ này!</p>
+              </div>
+            </div>
+          </div>
+        </div>
