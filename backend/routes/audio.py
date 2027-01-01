@@ -8,6 +8,7 @@ from flask_jwt_extended import jwt_required
 import db
 import services.audio_service as audio_service
 from config import Config
+from extensions import limiter
 
 logger = logging.getLogger(__name__)
 audio_bp = Blueprint("audio", __name__)
@@ -45,6 +46,7 @@ def _resolve_voice(requested: str) -> str:
 
 
 @audio_bp.route("/api/audio", methods=["GET"])
+@limiter.limit("120 per minute; 2000 per hour")
 def get_audio():
     """
     Tạo file audio TTS từ text và trả về mp3.
@@ -56,6 +58,8 @@ def get_audio():
 
     if not text:
         return jsonify({"msg": "Missing text"}), 400
+    if len(text) > 1000:
+        return jsonify({"msg": "Đoạn văn quá dài (tối đa 1000 ký tự)"}), 400
 
     voice = _resolve_voice(raw_voice)
 

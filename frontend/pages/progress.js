@@ -47,7 +47,7 @@ async function loadProgressViewData() {
       if (stats.recent_activities && stats.recent_activities.length > 0) {
         stats.recent_activities.forEach(a => {
           const li = document.createElement("li");
-          li.innerHTML = `<span class="activity-date">${a.updated_at}</span> Bạn đã học từ "<strong>${a.word}</strong>"`;
+          li.innerHTML = `<span class="activity-date">${escHtml(a.updated_at)}</span> Bạn đã học từ "<strong>${escHtml(a.word)}</strong>"`;
           elements.activityList.appendChild(li);
         });
       } else elements.activityList.innerHTML = "<li>Chưa có hoạt động nào.</li>";
@@ -75,7 +75,7 @@ function renderLeaderboard(users) {
     if (index === 0) rankDisplay = "🥇"; else if (index === 1) rankDisplay = "🥈"; else if (index === 2) rankDisplay = "🥉";
     tr.innerHTML = `
       <td style="font-weight:800;font-size:1.1rem;text-align:center">${rankDisplay}</td>
-      <td><strong>${(user.username || "Ẩn danh").split("@")[0]}</strong></td>
+      <td><strong>${escHtml((user.username || "Ẩn danh").split("@")[0])}</strong></td>
       <td style="text-align:center">${user.streak || 0} 🔥</td>
       <td style="text-align:right;font-weight:700;color:var(--primary)">${(user.xp || 0).toLocaleString()} XP</td>`;
     tbody.appendChild(tr);

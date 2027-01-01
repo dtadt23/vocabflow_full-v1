@@ -42,10 +42,10 @@ async function handleAnalyzeWithAi() {
       const row = document.createElement("tr");
       row.innerHTML = `
         <td><input type="checkbox" class="word-select-cb" checked data-idx="${index}"></td>
-        <td><strong>${word.word}</strong></td>
-        <td><code style="color:var(--primary)">${word.ipa || "N/A"}</code></td>
-        <td>${word.meaning}</td>
-        <td><em style="font-size:0.8rem">${word.example_en || ""}</em></td>`;
+        <td><strong>${escHtml(word.word)}</strong></td>
+        <td><code style="color:var(--primary)">${escHtml(word.ipa || "N/A")}</code></td>
+        <td>${escHtml(word.meaning)}</td>
+        <td><em style="font-size:0.8rem">${escHtml(word.example_en || "")}</em></td>`;
       previewBody.appendChild(row);
     });
     const selectAllCb = document.getElementById("select-all-words");
@@ -420,7 +420,7 @@ function renderSessionsSidebar() {
     const date = new Date(session.updated_at).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
     item.innerHTML = `
       <div style="flex:1;min-width:0">
-        <div style="font-size:0.8rem;font-weight:${isActive ? "600" : "500"};color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4">${session.title}</div>
+        <div style="font-size:0.8rem;font-weight:${isActive ? "600" : "500"};color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4">${escHtml(session.title)}</div>
         <div style="font-size:0.68rem;color:hsl(var(--muted-foreground));margin-top:1px">${date} · ${Math.floor(session.message_count / 2)} tin</div>
       </div>
       <button class="session-del-btn" title="Xóa" style="
@@ -568,7 +568,7 @@ function appendMessageToArea(sender, text) {
     display:flex;gap:0.6rem;
     justify-content:${isUser ? "flex-end" : "flex-start"};
     align-items:flex-end;`;
-  const content = isUser ? text : formatAiText(text);
+  const content = isUser ? escHtml(text) : formatAiText(text);
   if (!isUser) {
     div.innerHTML = `
       <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,hsl(214 90% 52%),hsl(225 85% 60%));display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:2px">
@@ -623,7 +623,7 @@ function appendTypingIndicator() {
 function appendMessage(sender, text, shouldSave = true) {
   const messageDiv = document.createElement("div");
   messageDiv.className = `chat-message ${sender}`;
-  const displayContent = sender === "bot" ? formatAiText(text) : text;
+  const displayContent = sender === "bot" ? formatAiText(text) : escHtml(text);
   messageDiv.innerHTML = `<p>${displayContent}</p>`;
   if (elements.chatMessagesContainer)
     elements.chatMessagesContainer.appendChild(messageDiv);
@@ -664,6 +664,9 @@ async function handleSendMessage() {
 
   // Clear input
   chatInput.value = ""; chatInput.style.height = "auto";
+
+  // Tin đầu tiên: dọn lời chào trước khi hiện hội thoại
+  if (activeSessionMessages.length === 0) { const area = getChatMessagesArea(); if (area) area.innerHTML = ""; }
 
   // Append user message
   appendMessageToArea("user", message);

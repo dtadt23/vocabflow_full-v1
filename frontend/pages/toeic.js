@@ -332,7 +332,7 @@ async function _vpLoadSets() {
   </div>
   <div class="vp-sets-grid">
     ${items.map(s => `
-    <div class="vp-set-card" onclick="vpOpenSetSetup('${_esc(s.code)}','${_esc(s.name)}',${s.count_part5||0},${s.count_part6||0},${s.count_part7||0},${s.count_listening||0})">
+    <div class="vp-set-card" onclick="vpOpenSetSetup('${_esc(s.code)}','${_esc(String(s.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}',${s.count_part5||0},${s.count_part6||0},${s.count_part7||0},${s.count_listening||0})">
       <div class="vp-set-icon">📝</div>
       <div class="vp-set-name">${_esc(s.name)}</div>
       <div class="vp-set-meta">${[s.count_part5 && 'RC', s.count_listening && 'LC'].filter(Boolean).join(' · ') || 'Chưa có câu hỏi'}</div>
@@ -423,9 +423,10 @@ function _vpShowSetup(cfg) {
   <div class="vp-setup-title">${_esc(cfg.title)}</div>
   <div class="vp-setup-sub">${_esc(cfg.sub)}</div>
   ${partCheckboxes}
-  <button class="vp-setup-btn" onclick="_vpLaunch(${JSON.stringify(cfg).replace(/</g,'\\u003c')})">BẮT ĐẦU</button>
+  <button class="vp-setup-btn">BẮT ĐẦU</button>
 </div>`;
   document.body.appendChild(ov);
+  ov.querySelector('.vp-setup-btn').addEventListener('click', () => _vpLaunch(cfg));
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
 }
 
@@ -587,7 +588,7 @@ function vpClosePractice() {
 function _vpCleanup() {
   clearInterval(VP.timerInterval);
   const ov = document.getElementById('vp-practice');
-  if (ov) ov.style.display = 'none';
+  if (ov) ov.remove();
   if (VP.audio) { VP.audio.pause(); VP.audio = null; }
   document.body.style.overflow = '';
   VP.questions = [];
@@ -964,9 +965,9 @@ async function vpSubmitAll() {
       if (isCorrect) correct++;
       resultItems.push({ stem: q.stem || 'Câu nghe', correct: isCorrect, type: q._type });
     } else if (q._type === 'listen34' || q._type === 'passage') {
-      (q.questions || []).forEach(sq => {
+      (q.questions || []).forEach((sq, si) => {
         total++;
-        const sqid = _vpSubQid(q.id, sq.id);
+        const sqid = _vpSubQid(q.id, sq.id || String(si));
         const ans = VP.answers[sqid];
         const isCorrect = ans === sq.correct_index;
         if (isCorrect) correct++;
@@ -1078,8 +1079,7 @@ function _vpShowResult(correct, total, items) {
 }
 
 function _vpRestart() {
-  const ov = document.getElementById('vp-practice');
-  if (ov) ov.style.display = 'none';
+  _vpCleanup();
   // Re-show setup
   if (VP.part) vpStartSkill(VP.part);
 }
@@ -1096,8 +1096,9 @@ async function _vpLoadErrorBook() {
     ]);
     const dList  = await rList.json();
     const dStats = await rStats.json();
-    const items  = dList.items || [];
-    const stats  = dStats.stats || {};
+    const items  = dList.entries || [];
+    const stats  = dStats || {};
+    VP.errorItems = items;
 
     el.innerHTML = `
 <div class="vp-error-stats">
@@ -1133,8 +1134,45 @@ function _vpFmtDate(d) {
 }
 
 function vpErrorItemAction(key) {
-  // Future: open review session for this item
-  if (typeof toast === 'function') toast('Tính năng ôn tập câu sai đang phát triển', '');
+  const item = (VP.errorItems || []).find(i => i.question_key === key);
+  if (!item) return;
+  const s = item.snapshot || {};
+  const ov = document.createElement('div');
+  ov.className = 'vp-setup-overlay';
+  ov.innerHTML = `
+<div class="vp-setup-box" style="max-height:85vh;overflow:auto;text-align:left">
+  <button class="vp-setup-back" data-act="close"><i class="fa fa-arrow-left"></i></button>
+  ${(s.passage_texts || []).map(t => `<div style="font-size:.82rem;line-height:1.6;margin-bottom:.5rem">${_esc(t)}</div>`).join('')}
+  ${s.image_url ? `<img src="${_esc(s.image_url)}" alt="" style="max-width:100%">` : ''}
+  ${s.audio_url ? `<audio controls src="${_esc(s.audio_url)}" style="width:100%"></audio>` : ''}
+  <div style="font-weight:700;margin:.6rem 0">${_esc(s.stem || 'Nghe và chọn đáp án')}</div>
+  ${(s.options || []).map((o, i) => `<div class="vp-opt" data-opt="${i}"><div class="vp-opt-circle">${'ABCD'[i]}</div><div class="vp-opt-text">${_esc(o)}</div></div>`).join('')}
+  <div data-result style="display:none;margin:.6rem 0;font-size:.85rem">${_esc(s.explanation || '')}</div>
+  <button class="vp-setup-btn" data-act="delete" style="background:#475569">Xóa khỏi sổ</button>
+</div>`;
+  document.body.appendChild(ov);
+  let answered = false;
+  ov.addEventListener('click', async e => {
+    const opt = e.target.closest('[data-opt]');
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    const url = '/toeic/error-book/' + encodeURIComponent(key);
+    if (e.target === ov || act === 'close') { ov.remove(); _vpLoadErrorBook(); return; }
+    if (opt && !answered) {
+      answered = true;
+      const chon = Number(opt.dataset.opt);
+      ov.querySelectorAll('[data-opt]').forEach((el, i) => {
+        el.classList.add('answered');
+        if (i === s.correct_index) el.classList.add('correct');
+        else if (i === chon) el.classList.add('wrong');
+      });
+      ov.querySelector('[data-result]').style.display = '';
+      await _vpApi(url + '/review', 'POST', { quality: chon === s.correct_index ? 4 : 1 });
+    }
+    if (act === 'delete' && confirm('Xóa câu này khỏi sổ câu sai?')) {
+      await _vpApi(url, 'DELETE');
+      ov.remove(); _vpLoadErrorBook();
+    }
+  });
 }
 
 // ── Entry point (called from main.js when view activates) ────────────────────

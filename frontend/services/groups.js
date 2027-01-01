@@ -52,7 +52,7 @@ function renderSubmissions(submissions) {
       : s.share_status === "pending" ? `<span style="color:#64748b;font-size:0.8rem">Đang xử lý...</span>`
       : `<button class="btn btn-sm btn-outline" onclick="handleShareDeck('${s.id}')">Gửi lại</button>`;
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td><strong>${s.name}</strong></td><td>${new Date(s.submitted_at).toLocaleDateString("vi-VN")}</td><td>${statusBadge}</td><td style="text-align:right">${actionButtons}</td>`;
+    tr.innerHTML = `<td><strong>${escHtml(s.name)}</strong></td><td>${new Date(s.submitted_at).toLocaleDateString("vi-VN")}</td><td>${statusBadge}</td><td style="text-align:right">${actionButtons}</td>`;
     tableBody.appendChild(tr);
   });
 }
@@ -94,8 +94,8 @@ function renderLibrary(libDecks) {
           <span style="font-size:2rem">${_iconFor(deck.id)}</span>
           <span class="badge" style="background:#e0e7ff;color:#4338ca;height:fit-content">${deck.word_count} từ</span>
         </div>
-        <h3 style="margin:0 0 5px">${deck.name}</h3>
-        <p class="text-secondary" style="font-size:0.85rem;margin-bottom:15px">Tác giả: <strong>${deck.author}</strong><br>Lượt tải: ${deck.downloads}</p>
+        <h3 style="margin:0 0 5px">${escHtml(deck.name)}</h3>
+        <p class="text-secondary" style="font-size:0.85rem;margin-bottom:15px">Tác giả: <strong>${escHtml(deck.author)}</strong><br>Lượt tải: ${deck.downloads}</p>
       </div>
       <button class="btn btn-primary btn-full" onclick="handleCloneDeck('${deck.id}', this)">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="12" x2="12" y2="3"/></svg>
@@ -210,14 +210,14 @@ async function loadGroupDecksToSidebar() {
         onmouseover="this.style.background='hsl(var(--primary)/0.07)'"
         onmouseout="this.style.background='transparent'">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.3rem">
-          <span style="font-weight:700;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">${d.name}</span>
+          <span style="font-weight:700;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">${escHtml(d.name)}</span>
           <div style="display:flex;gap:0.25rem;flex-shrink:0;align-items:center">
             <span style="font-size:0.67rem;background:hsl(var(--primary)/0.1);color:hsl(var(--primary));padding:1px 5px;border-radius:20px;font-weight:700">${(d.words||[]).length} từ</span>
             <button onclick="event.stopPropagation();openEditGroupDeck(this.closest('[data-deck]'))"
               style="font-size:0.65rem;padding:1px 5px;border:1px solid hsl(var(--border));border-radius:5px;background:transparent;cursor:pointer;color:hsl(var(--muted-foreground))" title="Sửa">✏️</button>
           </div>
         </div>
-        <div style="font-size:0.68rem;color:hsl(var(--muted-foreground));margin-top:1px">🏫 ${d.group_name||''}</div>
+        <div style="font-size:0.68rem;color:hsl(var(--muted-foreground));margin-top:1px">🏫 ${escHtml(d.group_name||'')}</div>
       </div>`;
     }).join('');
   } catch {

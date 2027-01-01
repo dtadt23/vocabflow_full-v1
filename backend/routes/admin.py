@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 import db
 import services.ai_service as ai_service
 from config import Config
+from flask_jwt_extended import get_jwt_identity
 from utils import admin_required, get_config_value
 from routes.audio import invalidate_voice_cache
 
@@ -219,6 +220,31 @@ def admin_get_all_decks():
         return jsonify({"msg": str(e)}), 500
 
 
+@admin_bp.route("/api/admin/decks", methods=["POST"])
+@admin_required()
+def admin_create_deck():
+    """Tạo bộ từ mới từ trang quản trị (chủ sở hữu là admin)."""
+    data = request.get_json() or {}
+    name = (data.get("name") or "").strip()
+    words = data.get("words") or []
+    if not name or not words:
+        return jsonify({"msg": "Cần tên bộ từ và ít nhất 1 từ"}), 400
+    is_public = bool(data.get("is_public"))
+    now = datetime.utcnow()
+    result = db.decks_col().insert_one({
+        "user_id": ObjectId(get_jwt_identity()),
+        "name": name,
+        "words": words,
+        "is_public": is_public,
+        "share_status": "approved" if is_public else "private",
+        "update_history": [],
+        "downloads": 0,
+        "created_at": now,
+        "updated_at": now,
+    })
+    return jsonify({"msg": "Đã thêm bộ từ", "id": str(result.inserted_id)}), 201
+
+
 @admin_bp.route("/api/admin/decks/<string:deck_id>", methods=["GET"])
 @admin_required()
 def admin_get_deck(deck_id):
@@ -408,13 +434,13 @@ def get_system_config():
             {"key": "daily_goal_limit",         "value": 100,                            "label": "Giới hạn mục tiêu hàng ngày tối đa"},
         ]
         if not configs:
-            db.config_col().insert_many(default_configs)
+            db.config_col().insert_many([dict(c) for c in default_configs])
             return jsonify(configs=default_configs), 200
 
         existing_keys = [c["key"] for c in configs]
         for default in default_configs:
             if default["key"] not in existing_keys:
-                db.config_col().insert_one(default)
+                db.config_col().insert_one(dict(default))
                 configs.append(default)
 
         return jsonify(configs=configs), 200
@@ -650,8 +676,12 @@ def admin_transfer_group_ownership(group_id):
         if not new_owner_id:
             return jsonify({"msg": "Thiếu new_owner_id"}), 400
 
+        if not ObjectId.is_valid(new_owner_id):
+            return jsonify({"msg": "ID chủ mới không hợp lệ"}), 400
         g_oid = ObjectId(group_id)
         new_owner_oid = ObjectId(new_owner_id)
+        if not db.group_members_col().find_one({"group_id": g_oid, "user_id": new_owner_oid}):
+            return jsonify({"msg": "Chủ mới phải là thành viên của nhóm"}), 400
 
         # Cập nhật owner trong groups collection
         db.groups_col().update_one({"_id": g_oid}, {"$set": {"owner_id": new_owner_oid}})

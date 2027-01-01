@@ -1446,14 +1446,17 @@
 
 <div id="toast"></div>
 <script>
-const API=(location.port==='5000'||location.port==='')?'/api':'http://127.0.0.1:5000/api';
+// Flask tự phục vụ trang này nên dùng cùng địa chỉ; chỉ Live Server mới cần trỏ sang :5000
+const API=['5500','5173'].includes(location.port)?'http://127.0.0.1:5000/api':'/api';
 let token=localStorage.getItem('vf_adm_tok')||'';
 let _adm=null,_euid=null,_gid=null,_gm=[],_up=1,_gp=1,_t={},_ch={};
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// chuỗi nằm trong '...' của onclick
+const jsArg=s=>esc(String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 const fdt=iso=>{try{return new Date(iso).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch{return iso||'—';}};
 function toast(m,t=''){const e=document.getElementById('toast');e.textContent=m;e.className='show '+t;clearTimeout(e._t);e._t=setTimeout(()=>{e.className='';},3000);}
 function debounce(k,fn,ms=400){clearTimeout(_t[k]);_t[k]=setTimeout(fn,ms);}
-async function api(path,method='GET',body=null){const o={method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}};if(body)o.body=JSON.stringify(body);return fetch(API+path,o);}
+async function api(path,method='GET',body=null){const o={method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}};if(body)o.body=JSON.stringify(body);const r=await fetch(API+path,o);if((r.status===401||r.status===422)&&_adm){doLogout();toast('Phiên đăng nhập đã hết, hãy đăng nhập lại.','err');}return r;}
 function openModal(id){const e=document.getElementById(id);if(e){e.classList.add('open');document.body.style.overflow='hidden';}}
 function closeModal(id){const e=document.getElementById(id);if(e){e.classList.remove('open');document.body.style.overflow='';}}
 function mkPag(cid,page,total,pp,fn){const el=document.getElementById(cid);if(!el)return;const pages=Math.ceil(total/pp);if(pages<=1){el.innerHTML='';return;}let h='';if(page>1)h+='<button class="pb" onclick="'+fn+'('+(page-1)+')">&#x2039;</button>';for(let i=Math.max(1,page-2);i<=Math.min(pages,page+2);i++)h+='<button class="pb '+(i===page?'act':'')+'" onclick="'+fn+'('+i+')">'+i+'</button>';if(page<pages)h+='<button class="pb" onclick="'+fn+'('+(page+1)+')">&#x203A;</button>';h+='<span class="pi2">Trang '+page+'/'+pages+' ('+total+')</span>';el.innerHTML=h;}
@@ -1534,7 +1537,7 @@ async function loadDecks(){
     if(q)dks=dks.filter(x=>(x.name||'').toLowerCase().includes(q.toLowerCase())||(x.author||'').toLowerCase().includes(q.toLowerCase()));
     if(f==='public')dks=dks.filter(x=>x.is_public);if(f==='private')dks=dks.filter(x=>!x.is_public);
     if(!dks.length){tb.innerHTML='<tr class="er"><td colspan="7">Không có bộ từ nào</td></tr>';return;}
-    tb.innerHTML=dks.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td style="font-size:.82rem;color:var(--mu)">'+esc(x.author||'')+'</td><td>'+(x.word_count??0)+'</td><td><span class="badge '+(x.is_public?'bg':'bx')+'">'+(x.is_public?'Công khai':'Riêng tư')+'</span></td><td>'+(x.downloads??0)+'</td><td style="font-size:.78rem;color:var(--mu)">'+esc(x.created_at||'—')+'</td><td style="text-align:right"><button class="btn bd bsm bi" onclick="delDeck(\''+x.id+'\',\''+esc(x.name)+'\')"><i class="fa fa-trash"></i></button></td></tr>').join('');
+    tb.innerHTML=dks.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td style="font-size:.82rem;color:var(--mu)">'+esc(x.author||'')+'</td><td>'+(x.word_count??0)+'</td><td><span class="badge '+(x.is_public?'bg':'bx')+'">'+(x.is_public?'Công khai':'Riêng tư')+'</span></td><td>'+(x.downloads??0)+'</td><td style="font-size:.78rem;color:var(--mu)">'+esc(x.created_at||'—')+'</td><td style="text-align:right;white-space:nowrap"><button class="btn bo bsm bi" title="Xem và sửa" onclick="viewDeckDetail(\''+x.id+'\')"><i class="fa fa-eye"></i></button> <button class="btn bd bsm bi" title="Xóa" onclick="delDeck(\''+x.id+'\',\''+jsArg(x.name)+'\')"><i class="fa fa-trash"></i></button></td></tr>').join('');
   }catch{tb.innerHTML='<tr class="er"><td colspan="7" style="color:var(--d)">Lỗi tải</td></tr>';}
 }
 async function delDeck(id,name){if(!confirm('Xóa bộ từ "'+name+'"?'))return;const r=await api('/admin/decks/'+id,'DELETE');const d=await r.json();if(r.ok){toast(d.msg||'Đã xóa!','ok');loadDecks();}else toast(d.msg||'Lỗi','err');}
@@ -1735,8 +1738,8 @@ async function viewDeckDetail(id) {
     const r = await api('/admin/decks/' + id);
     const d = await r.json();
     if (!r.ok) { alert(d.msg || 'Lỗi tải'); closeModal('md-deck-detail'); return; }
-    document.getElementById('mdd-detail-title').textContent = '📖 ' + esc(d.name);
-    document.getElementById('mdd-d-author').textContent = esc(d.author?.username || '—');
+    document.getElementById('mdd-detail-title').textContent = '📖 ' + d.name;
+    document.getElementById('mdd-d-author').textContent = d.author?.username || '—';
     document.getElementById('mdd-d-date').textContent   = fdt(d.created_at);
     document.getElementById('mdd-d-dl').textContent     = d.downloads ?? 0;
     const statusEl = document.getElementById('mdd-d-status');
@@ -1755,8 +1758,8 @@ async function viewDeckDetail(id) {
           <td style="padding:.55rem .75rem;font-style:italic;color:var(--mu);font-size:.8rem">${esc(w.ipa||'—')}</td>
           <td style="padding:.55rem .75rem">${esc(w.meaning||'')}</td>
           <td style="padding:.55rem .75rem;font-size:.8rem;color:var(--mu)">
-            ${w.example_en ? '<div>'+esc(w.example_en)+'</div>' : ''}
-            ${w.example_vi ? '<div style="color:#718096">'+esc(w.example_vi)+'</div>' : (!w.example_en ? '—' : '')}
+            ${(w.example?.en||w.example_en) ? '<div>'+esc(w.example?.en||w.example_en)+'</div>' : ''}
+            ${(w.example?.vi||w.example_vi) ? '<div style="color:#718096">'+esc(w.example?.vi||w.example_vi)+'</div>' : (!(w.example?.en||w.example_en) ? '—' : '')}
           </td>
         </tr>`).join('');
     }
@@ -1786,7 +1789,7 @@ function openCreateDeck() {
 // ── Mở modal sửa bộ từ ───────────────────────
 async function openEditDeck(id, name, data) {
   _editDeckId = id;
-  document.getElementById('md-deck-title').textContent = 'Sửa: ' + esc(name);
+  document.getElementById('md-deck-title').textContent = 'Sửa: ' + name;
   document.getElementById('mdd-name').value = name;
   document.getElementById('mdd-words').innerHTML = '';
   document.getElementById('ai-preview').style.display = 'none';
@@ -1815,11 +1818,12 @@ function addWordRow(w) {
     <input placeholder="Từ *" value="${esc(w?.word||'')}"       style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
     <input placeholder="IPA"  value="${esc(w?.ipa||'')}"        style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;font-style:italic;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
     <input placeholder="Nghĩa *" value="${esc(w?.meaning||'')}" style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
-    <input placeholder="VD EN"   value="${esc(w?.example_en||'')}" style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
-    <input placeholder="VD VI"   value="${esc(w?.example_vi||'')}" style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
+    <input placeholder="VD EN"   value="${esc(w?.example?.en||w?.example_en||'')}" style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
+    <input placeholder="VD VI"   value="${esc(w?.example?.vi||w?.example_vi||'')}" style="padding:.42rem .55rem;border:1.5px solid var(--br);border-radius:6px;font-size:.82rem;outline:none;font-family:inherit;transition:border .15s" onfocus="this.style.borderColor='var(--p)'" onblur="this.style.borderColor='var(--br)'">
     <button onclick="this.closest('div[style]').remove();updateWordCount()" style="width:24px;height:24px;border:none;background:#fee2e2;color:#ef4444;border-radius:5px;cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0" title="Xóa">&#x2715;</button>
   `;
   if (w?.id) row.dataset.wordId = w.id;
+  row._goc = w || {};
   container.appendChild(row);
   updateWordCount();
 }
@@ -1849,7 +1853,8 @@ async function saveDeckModal() {
     const ex_vi   = inputs[4].value.trim();
     if (!word && !meaning) continue;
     if (!word || !meaning) { toast('Mỗi từ cần có Word và Nghĩa!', 'err'); inputs[!word?0:2].focus(); return; }
-    words.push({ id: row.dataset.wordId || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), word, ipa, meaning, example_en: ex_en, example_vi: ex_vi });
+    const {example_en:_a, example_vi:_b, ...goc} = row._goc || {};
+    words.push({ ...goc, id: row.dataset.wordId || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), word, ipa, meaning, example: { en: ex_en, vi: ex_vi } });
   }
   if (!words.length) { toast('Không có từ hợp lệ!', 'err'); return; }
   const body = { name, words, is_public: isPublic };
@@ -1990,7 +1995,7 @@ async function loadToeicVocab(page=1){
       <td><span class="badge ${v.is_active===false?'br':'bg'}">${v.is_active===false?'Ẩn':'Hiện'}</span></td>
       <td style="text-align:right;white-space:nowrap">
         <button class="btn bo bsm bi" onclick="openTVEdit('${v.id}')"><i class="fa fa-pen"></i></button>
-        <button class="btn bd bsm bi" onclick="delToeicVocab('${v.id}','${esc(v.word)}')"><i class="fa fa-trash"></i></button>
+        <button class="btn bd bsm bi" onclick="delToeicVocab('${v.id}','${jsArg(v.word)}')"><i class="fa fa-trash"></i></button>
       </td></tr>`).join('');
     mkPag('tvpag',page,total,20,'loadToeicVocab');
   }catch(e){tb.innerHTML='<tr class="er"><td colspan="8" style="color:var(--d)">Lỗi tải: '+esc(e.message)+'</td></tr>';}
@@ -2522,8 +2527,11 @@ async function uploadImageFile(){
 function _addUploadHistory(type,filename,url,sizeKb){
   _uploadHistory.unshift({type,filename,url,sizeKb,time:new Date().toLocaleTimeString('vi-VN')});
   if(_uploadHistory.length>20)_uploadHistory.pop();
+  loadUploadHistory();
+}
+function loadUploadHistory(){
   const el=document.getElementById('upload-history');
-  if(!el)return;
+  if(!el||!_uploadHistory.length)return;
   el.innerHTML=_uploadHistory.map(h=>`<div class="uhi">
     <span class="badge ${h.type==='audio'?'bb':'bv'}" style="flex-shrink:0">${h.type==='audio'?'🎵':'🖼️'}</span>
     <span class="uhi-name" title="${esc(h.filename)}">${esc(h.filename)}</span>
@@ -2627,12 +2635,12 @@ async function loadSets(page=1){
         <td>${diffBadge}</td>
         <td>${activeBadge}</td>
         <td style="text-align:right;white-space:nowrap">
-          <button class="btn bs bsm bi" onclick="openAssignModal('${esc(s.code)}','${esc(s.name)}')" title="Gán nội dung"><i class="fa fa-link"></i></button>
+          <button class="btn bs bsm bi" onclick="openAssignModal('${jsArg(s.code)}','${jsArg(s.name)}')" title="Gán nội dung"><i class="fa fa-link"></i></button>
           <button class="btn bo bsm bi" onclick="openSetModal('${esc(s.code)}')" title="Sửa"><i class="fa fa-pen"></i></button>
           <button class="btn ${s.is_active?'bd':'bs'} bsm bi" onclick="toggleSet('${esc(s.code)}',${!s.is_active})" title="${s.is_active?'Ẩn':'Hiện'}">
             <i class="fa fa-${s.is_active?'eye-slash':'eye'}"></i>
           </button>
-          <button class="btn bd bsm bi" onclick="deleteSet('${esc(s.code)}','${esc(s.name)}')" title="Xóa hẳn"><i class="fa fa-trash"></i></button>
+          <button class="btn bd bsm bi" onclick="deleteSet('${jsArg(s.code)}','${jsArg(s.name)}')" title="Xóa hẳn"><i class="fa fa-trash"></i></button>
         </td>
       </tr>`;
     }).join('');

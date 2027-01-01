@@ -3,6 +3,7 @@ services/audio_service.py — VocabFlow Backend
 Xử lý Text-to-Speech bằng Edge-TTS với cơ chế cache file mp3.
 """
 import asyncio
+import hashlib
 import logging
 import os
 import re
@@ -21,10 +22,12 @@ logger = logging.getLogger(__name__)
 def get_audio_filepath(cache_dir: str, text: str, voice: str) -> str:
     """
     Tính đường dẫn file cache dựa trên text và voice.
-    Tên file: {voice}_{safe_text}.mp3
+    Tên file: {voice}_{safe_text}_{hash}.mp3 — hash theo TOÀN BỘ văn bản, để hai câu
+    dài giống nhau ở đoạn đầu không dùng chung một file.
     """
-    safe_text = re.sub(r"[^a-zA-Z0-9]", "_", text.strip()[:50])
-    filename = f"{voice}_{safe_text}.mp3"
+    safe_text = re.sub(r"[^a-zA-Z0-9]", "_", text.strip()[:40])
+    digest = hashlib.sha1(text.strip().encode("utf-8")).hexdigest()[:12]
+    filename = f"{voice}_{safe_text}_{digest}.mp3"
     return os.path.join(cache_dir, filename)
 
 

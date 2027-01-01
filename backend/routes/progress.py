@@ -64,6 +64,15 @@ def update_deck_progress(deck_id):
     return jsonify({"msg": "Tiến độ đã được cập nhật"}), 200
 
 
+@progress_bp.route("/api/progress/<string:deck_id>/reset", methods=["DELETE"])
+@jwt_required()
+def reset_deck_progress(deck_id):
+    """Xóa toàn bộ tiến độ của một bộ từ (nút Đặt Lại)."""
+    current_user_id = get_jwt_identity()
+    db.progress_col().delete_many({"deck_id": deck_id, "user_id": ObjectId(current_user_id)})
+    return jsonify({"msg": "Đã đặt lại tiến độ"}), 200
+
+
 @progress_bp.route("/api/user/study_action", methods=["POST"])
 @jwt_required()
 def record_study_action():

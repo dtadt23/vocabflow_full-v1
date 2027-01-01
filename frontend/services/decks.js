@@ -140,7 +140,7 @@ function renderDeckList(filteredDecks = null) {
     const item = document.createElement("div");
     item.className = "deck-item" + (deck.id === activeDeckId ? " active" : "");
     item.innerHTML = `
-      <span title="${deck.name}">${deck.name}</span>
+      <span title="${escHtml(deck.name)}">${escHtml(deck.name)}</span>
       <div class="deck-item-actions">
         <button class="deck-action-btn share-btn" title="Chia sẻ"><i class="fa-solid fa-share-nodes"></i></button>
         <button class="deck-action-btn edit-btn"><i class="fa-solid fa-pen"></i></button>
@@ -176,8 +176,8 @@ function updateDisplay() {
   if (typeBadge) { typeBadge.textContent = word.type || ""; typeBadge.style.display = word.type ? "inline-block" : "none"; }
   elements.meaningText.textContent = word.meaning;
   elements.exampleBox.innerHTML = `
-    <p class="example-text example-en" lang="en">"${word.example?.en || ""}"</p>
-    <p class="example-text example-vi" lang="vi">"${word.example?.vi || ""}"</p>`;
+    ${word.example?.en ? `<p class="example-text example-en" lang="en">"${escHtml(word.example.en)}"</p>` : ""}
+    ${word.example?.vi ? `<p class="example-text example-vi" lang="vi">"${escHtml(word.example.vi)}"</p>` : ""}`;
   const sessionPerc = total > 0 ? Math.round(((currentIndex + 1) / total) * 100) : 0;
   const learnedPerc = total > 0 ? Math.round((learned / total) * 100) : 0;
   elements.sessionProgress.style.width = `${sessionPerc}%`;
@@ -223,8 +223,8 @@ function renderWordList() {
     item.innerHTML = `
       <div class="word-status-icon">${iconHtml}</div>
       <div class="word-content">
-        <p class="word-title" lang="en">${word.word}</p>
-        <p class="word-meaning" lang="vi">${word.meaning}</p>
+        <p class="word-title" lang="en">${escHtml(word.word)}</p>
+        <p class="word-meaning" lang="vi">${escHtml(word.meaning)}</p>
       </div>
       <span class="word-number">${index + 1}</span>`;
     item.addEventListener("click", () => { currentIndex = index; if (isFlipped) flipCard(); updateDisplay(); });
@@ -357,16 +357,16 @@ function addWordInputField(word = { word: "", type: "", ipa: "", meaning: "", ex
   group.innerHTML = `
     <input type="hidden" class="word-id-input" value="${wordId}">
     <div class="word-input-field">
-      <label>Từ</label><input type="text" placeholder="Từ tiếng Anh" class="word-input" value="${word.word}" lang="en">
-      <label>Phiên âm IPA</label><input type="text" placeholder="/fəˈnɛtɪk/" class="ipa-input" value="${word.ipa || ""}" lang="en">
+      <label>Từ</label><input type="text" placeholder="Từ tiếng Anh" class="word-input" value="${escHtml(word.word)}" lang="en">
+      <label>Phiên âm IPA</label><input type="text" placeholder="/fəˈnɛtɪk/" class="ipa-input" value="${escHtml(word.ipa || "")}" lang="en">
     </div>
     <div class="word-input-field">
       <label>Từ loại</label><select class="type-input" style="padding:.4rem .6rem;border:1px solid var(--border);border-radius:6px;font-size:.85rem;background:var(--surface)">${typeOptions}</select>
-      <label>Nghĩa</label><input type="text" placeholder="Nghĩa của từ" class="meaning-input" value="${word.meaning}" lang="vi">
+      <label>Nghĩa</label><input type="text" placeholder="Nghĩa của từ" class="meaning-input" value="${escHtml(word.meaning)}" lang="vi">
     </div>
     <div class="word-input-field">
-      <label>Ví dụ (Anh)</label><input type="text" placeholder="Câu ví dụ tiếng Anh" class="example-en-input" value="${word.example?.en || ""}" lang="en">
-      <label>Ví dụ (Việt)</label><input type="text" placeholder="Bản dịch tiếng Việt" class="example-vi-input" value="${word.example?.vi || ""}" lang="vi">
+      <label>Ví dụ (Anh)</label><input type="text" placeholder="Câu ví dụ tiếng Anh" class="example-en-input" value="${escHtml(word.example?.en || "")}" lang="en">
+      <label>Ví dụ (Việt)</label><input type="text" placeholder="Bản dịch tiếng Việt" class="example-vi-input" value="${escHtml(word.example?.vi || "")}" lang="vi">
     </div>
     <button class="remove-word-btn" title="Xóa Từ">&times;</button>`;
   group.querySelector(".remove-word-btn").addEventListener("click", () => {
@@ -528,13 +528,16 @@ function handleReset() {
 
   // M1-FIX: đồng bộ reset lên server (nếu đã đăng nhập), không chỉ localStorage
   if (window.currentUser && window.currentUser.token && activeDeck.id) {
-    fetch(`${window.BACKEND_API_URL || ''}/api/progress/${activeDeck.id}/reset`, {
+    fetch(`${BACKEND_API_URL}/progress/${activeDeck.id}/reset`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${window.currentUser.token}` },
     }).catch(err => console.warn("Reset server progress failed:", err));
   }
 
-  if (progress[activeDeck.id]) progress[activeDeck.id].learnedWords.clear();
+  if (progress[activeDeck.id]) {
+    progress[activeDeck.id].learnedWords.clear();
+    progress[activeDeck.id].reviewNeeded?.clear?.();
+  }
   currentIndex = 0; isFlipped = false;
   elements.flashcard.classList.remove("flipped");
   elements.actionButtons.classList.remove("show");

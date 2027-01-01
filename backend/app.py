@@ -5,14 +5,16 @@ Toàn bộ business logic nằm trong /routes và /services.
 """
 import logging
 import os
+import secrets
 from datetime import datetime
 
-from flask import Flask, jsonify, send_from_directory
+from bson.objectid import ObjectId
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
-from flask_jwt_extended import JWTManager
+from flask_jwt_extended import JWTManager, get_jwt_identity, verify_jwt_in_request
 
 from config import Config
-from db import init_db, get_client, get_db
+from db import init_db, get_client, get_db, config_col, users_col
 from extensions import limiter
 from routes import register_blueprints
 from utils import admin_required
@@ -59,6 +61,31 @@ def create_app() -> Flask:
 
     # Đăng ký tất cả blueprints
     register_blueprints(app)
+
+    # ── Chế độ bảo trì: chặn API của người thường, admin vẫn dùng được ──────────
+    @app.before_request
+    def block_when_maintenance():
+        path = request.path
+        if request.method == "OPTIONS" or not path.startswith("/api/"):
+            return None
+        if path == "/api/login" or path.startswith(("/api/auth/", "/api/admin/")):
+            return None
+        cfg = config_col().find_one({"key": "maintenance"})
+        if not cfg or not cfg.get("maintenance_mode"):
+            return None
+        try:
+            verify_jwt_in_request(optional=True)
+            uid = get_jwt_identity()
+            user = users_col().find_one({"_id": ObjectId(uid)}) if uid else None
+            if user and user.get("role") == "admin":
+                return None
+        except Exception:
+            pass
+        return jsonify({
+            "msg": cfg.get("maintenance_message") or "Hệ thống đang bảo trì.",
+            "eta": cfg.get("maintenance_eta", ""),
+            "maintenance": True,
+        }), 503
 
     # ── Frontend static serving ────────────────────────────────────────────────
     FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
@@ -203,8 +230,12 @@ def _bootstrap(app: Flask) -> None:
 
         # ── Tạo admin mặc định nếu chưa có ─────────────────────────────────
         admin_username = os.getenv("ADMIN_EMAIL", "admin@vocabflow.com")
-        admin_password = os.getenv("ADMIN_PASSWORD", "adminpass")
+        admin_password = os.getenv("ADMIN_PASSWORD", "")
         if users_col().find_one({"username": admin_username, "role": "admin"}) is None:
+            if not admin_password:
+                # Không dùng mật khẩu mặc định ghi sẵn trong mã công khai
+                admin_password = secrets.token_urlsafe(12)
+                logger.warning(f"ADMIN_PASSWORD chưa đặt. Mật khẩu admin tạo ngẫu nhiên: {admin_password}")
             users_col().insert_one({
                 "username": admin_username,
                 "password": generate_password_hash(admin_password),

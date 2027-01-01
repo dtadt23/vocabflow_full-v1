@@ -25,6 +25,9 @@ const Api = (() => {
   const _fetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const res = await _fetch(input, init);
+    if (res.status === 503 && typeof input === 'string' && input.startsWith(BACKEND_API_URL)) {
+      res.clone().json().then(d => { if (d.maintenance) _showMaintenance(d); }).catch(() => {});
+    }
     if (res.status !== 401 || typeof input !== 'string' || !input.startsWith(BACKEND_API_URL)
         || input.includes('/auth/') || input.endsWith('/login')) return res;
     const headers = new Headers(init && init.headers);
@@ -34,6 +37,21 @@ const Api = (() => {
     if (window.currentUser) window.currentUser.token = getToken();
     return _fetch(input, { ...init, headers });
   };
+
+  function _showMaintenance(d) {
+    let bar = document.getElementById('maintenance-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'maintenance-bar';
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:20000;padding:.7rem 1rem;text-align:center;background:#b45309;color:#fff;font-weight:600';
+      document.body.appendChild(bar);
+    }
+    bar.textContent = d.msg + (d.eta ? ' (dự kiến xong: ' + d.eta + ')' : '');
+  }
+
+  // Chữ do người dùng nhập (tên, từ, nghĩa…) phải đi qua đây trước khi ghép vào HTML
+  window.escHtml = s => String(s ?? '').replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function getToken() {
     return localStorage.getItem('vocabflow_authToken') || '';

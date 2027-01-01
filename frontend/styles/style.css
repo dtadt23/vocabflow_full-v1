@@ -5368,3 +5368,21 @@ textarea.form-input {
 }
 
 .pronun-overlay { z-index: 10000; }
+
+/* Điện thoại: nút chat nằm trên thanh điều hướng, không che nút */
+@media (max-width: 480px) {
+  .fab-chat { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); right: 1rem; width: 50px; height: 50px; }
+}
+/* Điện thoại: không để màn Bài học / Xếp hạng tràn ngang */
+@media (max-width: 768px) {
+  .page-view, .sidebar, .learning-area, .learning-content, .flashcard-container, .progress-grid > *, .data-card { min-width: 0; max-width: 100%; }
+  .progress-grid { grid-template-columns: minmax(0, 1fr); }
+  .summary-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-stats > * { min-width: 0; }
+  .data-card:has(.data-table) { overflow-x: auto; }
+  .data-table th, .data-table td { padding-left: .4rem; padding-right: .4rem; overflow-wrap: anywhere; }
+  .navigation-controls, .action-buttons { flex-wrap: wrap; max-width: 100%; }
+  select.select-input { max-width: 100%; }
+}
+.word-text, .word-title, .word-meaning { overflow-wrap: anywhere; }
+#word-ipa:empty { display: none; }

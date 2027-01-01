@@ -37,6 +37,8 @@ def register():
 
     if not username or not password:
         return jsonify({"msg": "Username và mật khẩu là bắt buộc"}), 400
+    if any(c in username for c in "<>\"'`\\"):
+        return jsonify({"msg": "Tên đăng nhập không được chứa ký tự < > \" ' ` \\"}), 400
     if len(password) < 6:
         return jsonify({"msg": "Mật khẩu phải có ít nhất 6 ký tự"}), 400
 
@@ -103,4 +105,8 @@ def refresh_token():
 def protected():
     """Endpoint kiểm tra token hợp lệ."""
     current_user_id = get_jwt_identity()
-    return jsonify(message=f"Chào mừng! User ID: {current_user_id}"), 200
+    user = db.users_col().find_one({"_id": ObjectId(current_user_id)}) if ObjectId.is_valid(current_user_id) else None
+    if not user:
+        return jsonify({"msg": "Tài khoản không còn tồn tại"}), 401
+    return jsonify(message=f"Chào mừng! User ID: {current_user_id}",
+                   username=user.get("username", ""), role=user.get("role", "student")), 200

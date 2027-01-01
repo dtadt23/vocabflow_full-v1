@@ -334,7 +334,7 @@ function showFeedback(isCorrect, correctAnswer) {
       timeLeft <= 0 ? "Hết giờ rồi! ⏰" : "Sai rồi. 😔";
     elements.feedbackMessage.classList.remove("success");
     elements.feedbackMessage.classList.add("error");
-    elements.feedbackDetail.innerHTML = `Đáp án đúng là: <b lang="en" translate="no">${correctAnswer}</b>`;
+    elements.feedbackDetail.innerHTML = `Đáp án đúng là: <b lang="en" translate="no">${escHtml(correctAnswer)}</b>`;
   }
   elements.feedbackSection.classList.remove("hidden");
   elements.questionHint.classList.add("hidden");

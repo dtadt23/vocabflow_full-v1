@@ -299,7 +299,7 @@ const GroupController = (() => {
         </div>
         ${activeGroup.is_owner && m.role !== 'owner'
           ? `<button class="btn-kick"
-                     onclick="GroupController.kickMember('${m.user_id}','${esc(m.username)}')">
+                     onclick="GroupController.kickMember('${m.user_id}','${esc(String(m.username).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
                Xóa
              </button>`
           : ''}

@@ -76,10 +76,10 @@
     if ($('pg-verdict-sub')) $('pg-verdict-sub').textContent = word.word    || '';
 
     let html = '';
-    if (data.correct)           html += `<div class="pg-fb-item correct">&#10003; ${data.correct}</div>`;
-    if (data.errors)            html += `<div class="pg-fb-item error">&#9888; ${data.errors}</div>`;
-    if (data.tip)               html += `<div class="pg-fb-item tip">&#128161; ${data.tip}</div>`;
-    if (data.phonetic_feedback) html += `<div class="pg-fb-item phonetic">&#128288; ${data.phonetic_feedback}</div>`;
+    if (data.correct)           html += `<div class="pg-fb-item correct">&#10003; ${escHtml(data.correct)}</div>`;
+    if (data.errors)            html += `<div class="pg-fb-item error">&#9888; ${escHtml(data.errors)}</div>`;
+    if (data.tip)               html += `<div class="pg-fb-item tip">&#128161; ${escHtml(data.tip)}</div>`;
+    if (data.phonetic_feedback) html += `<div class="pg-fb-item phonetic">&#128288; ${escHtml(data.phonetic_feedback)}</div>`;
     // Engine badge trong result
     const engineLabel = data.engine === 'webspeech' ? '⚡ Web Speech (miễn phí)' : '🤖 Gemini AI';
     html += `<div class="pg-fb-item engine-info" style="opacity:.6;font-size:.75rem;margin-top:4px">${engineLabel}</div>`;
@@ -113,7 +113,7 @@
       breakdown.innerHTML = pgWords.slice(0, pgScores.length).map((w, i) => {
         const s   = pgScores[i] || 0;
         const cls = s >= 80 ? 'great' : s >= 60 ? 'good' : 'poor';
-        return `<span class="pg-final-word-badge ${cls}">${w.word} ${s}</span>`;
+        return `<span class="pg-final-word-badge ${cls}">${escHtml(w.word)} ${s}</span>`;
       }).join('');
     }
 
