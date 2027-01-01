@@ -7,6 +7,7 @@ import base64
 import json
 import logging
 import re
+from difflib import SequenceMatcher
 import threading
 from io import BytesIO
 
@@ -315,6 +316,22 @@ def generate_word_list(raw_text_or_image_data, is_image: bool = False, mime_type
     raise last_error or RuntimeError("Không thể phân tích văn bản.")
 
 
+def _chan_diem_khi_sai_tu(ket_qua: dict, word: str) -> dict:
+    """AI được cho biết trước từ mục tiêu nên hay khen cả khi đọc sai từ: so lại với từ nó nghe được."""
+    if "heard" not in ket_qua:
+        return ket_qua
+    gon = lambda s: re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+    nghe, dich = gon(ket_qua["heard"]), gon(word)
+    # 0.6: lệch một hai âm vẫn để AI tự chấm, từ khác hẳn thì chặn
+    if dich and SequenceMatcher(None, nghe, dich).ratio() < 0.6:
+        ket_qua["score"] = min(int(ket_qua.get("score") or 0), 30)
+        ket_qua["overall"] = "Cần cải thiện"
+        ket_qua["correct"] = ""
+        ket_qua["errors"] = (f'Nghe như bạn đọc "{ket_qua["heard"]}", chưa phải "{word}".'
+                             if nghe else "Chưa nghe rõ từ nào. Đọc to và gần micro hơn.")
+    return ket_qua
+
+
 def check_pronunciation(word: str, audio_bytes: bytes, ipa: str = "") -> dict:
     """
     Phân tích phát âm từ audio bytes bằng Gemini multimodal.
@@ -333,11 +350,14 @@ def check_pronunciation(word: str, audio_bytes: bytes, ipa: str = "") -> dict:
 
     ipa_hint = f" (IPA chuẩn: {ipa})" if ipa else ""
     prompt = (
-        f'Ban la giao vien phat am tieng Anh. Nguoi hoc vua doc tu "{word}"{ipa_hint}. '
-        'Hay lang nghe audio va tra ve JSON thuan (khong markdown, khong giai thich):\n'
-        '{"score":<0-100>,"overall":"<Xuat sac|Tot|Kha|Can cai thien>",'
-        '"correct":"<diem dung>","errors":"<loi cu the hoac rong>",'
-        '"tip":"<1 meo ngan>","phonetic_feedback":"<phan tich am tiet>"}'
+        'Bạn là giáo viên phát âm tiếng Anh. Hãy nghe audio.\n'
+        'Bước 1: ghi vào "heard" đúng từ tiếng Anh bạn thực sự nghe được. Không đoán theo từ mục tiêu; '
+        'không nghe rõ thì để rỗng.\n'
+        f'Bước 2: so với từ mục tiêu "{word}"{ipa_hint}. Nếu nghe ra từ khác thì score không quá 30.\n'
+        'Trả về JSON thuần (không markdown, không giải thích), nhận xét viết tiếng Việt có dấu:\n'
+        '{"heard":"<từ nghe được>","score":<0-100>,"overall":"<Xuất sắc|Tốt|Khá|Cần cải thiện>",'
+        '"correct":"<điểm đúng>","errors":"<lỗi cụ thể hoặc rỗng>",'
+        '"tip":"<1 mẹo ngắn>","phonetic_feedback":"<phân tích âm tiết>"}'
     )
 
     contents = [{
@@ -401,7 +421,7 @@ def check_pronunciation(word: str, audio_bytes: bytes, ipa: str = "") -> dict:
         clean = match.group(0)
 
     try:
-        return json.loads(clean)
+        return _chan_diem_khi_sai_tu(json.loads(clean), word)
     except json.JSONDecodeError:
         logger.error(f"check_pronunciation JSON parse thất bại. Raw: {result_text[:300]}")
         return {
