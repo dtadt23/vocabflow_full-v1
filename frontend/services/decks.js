@@ -172,6 +172,8 @@ function updateDisplay() {
   }
 
   elements.wordText.textContent = word.word;
+  // từ dài nhất trên thẻ: CSS điện thoại thu chữ theo số này để không cắt đôi từ
+  elements.wordText.style.setProperty('--dai', Math.max(10, ...String(word.word).split(/\s+/).map(x => x.length)));
   elements.wordIpa.textContent = word.ipa || "";
   const typeBadge = document.getElementById("word-type-badge");
   if (typeBadge) { typeBadge.textContent = word.type || ""; typeBadge.style.display = word.type ? "inline-block" : "none"; }

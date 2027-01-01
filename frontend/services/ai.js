@@ -283,7 +283,7 @@ function buildChatLayout() {
           box-shadow:4px 0 24px hsl(0 0% 0%/0.15);
         `;
         sidebar.parentElement && (sidebar.parentElement.style.position = "relative");
-        if (newChatBtn) newChatBtn.style.display = "none";
+        if (newChatBtn) newChatBtn.style.display = "flex";
         sidebarVisible = false;
         updateToggleBtn(false);
         const ov = getOverlay(); if (ov) ov.style.display = "none";
@@ -310,7 +310,8 @@ function buildChatLayout() {
     };
 
     mq.addEventListener("change", (e) => applyMode(e.matches));
-    applyMode(mq.matches);
+    // Khung chat (#chat-sidebar) được dựng ở dưới, dựng xong mới áp chế độ được
+    window._chatApplyMode = () => applyMode(mq.matches);
     // ─────────────────────────────────────────────────────
   }
 
@@ -353,9 +354,11 @@ function buildChatLayout() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
           </div>
-          <div style="text-align:center;margin-top:6px;font-size:0.68rem;color:hsl(var(--muted-foreground))">Enter để gửi · Shift+Enter xuống dòng</div>
+          <div class="chat-goi-y" style="text-align:center;margin-top:6px;font-size:0.68rem;color:hsl(var(--muted-foreground))">Enter để gửi · Shift+Enter xuống dòng</div>
         </div>
       </div>`;
+
+    window._chatApplyMode?.();
 
     // Bind send events
     const newInput = body.querySelector("#chat-input-new");
@@ -575,14 +578,14 @@ function appendMessageToArea(sender, text) {
         <span style="font-size:0.75rem">🤖</span>
       </div>
       <div style="
-        max-width:72%;background:hsl(var(--muted));border:1px solid hsl(var(--border)/0.5);
+        max-width:var(--chat-bong,72%);background:hsl(var(--muted));border:1px solid hsl(var(--border)/0.5);
         border-radius:16px 16px 16px 4px;padding:10px 14px;
         font-size:0.875rem;line-height:1.65;color:hsl(var(--foreground));
         box-shadow:0 1px 4px rgba(0,0,0,0.06)">${content}</div>`;
   } else {
     div.innerHTML = `
       <div style="
-        max-width:72%;background:linear-gradient(135deg,hsl(214 90% 52%),hsl(225 85% 60%));
+        max-width:var(--chat-bong,72%);background:linear-gradient(135deg,hsl(214 90% 52%),hsl(225 85% 60%));
         border-radius:16px 16px 4px 16px;padding:10px 14px;
         font-size:0.875rem;line-height:1.65;color:white;
         box-shadow:0 2px 8px rgba(29,110,234,0.25)">${content}</div>`;
