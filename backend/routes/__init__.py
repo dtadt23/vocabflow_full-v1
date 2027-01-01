@@ -29,9 +29,11 @@ def register_blueprints(app: Flask) -> None:
     from routes.admin_import_toeic import admin_import_toeic_bp
     from routes.admin_sets import admin_sets_bp
     from routes.error_book import error_book_bp
+    from routes.bot_nhap import bot_nhap_bp
 
     blueprints = [
         auth_bp,
+        bot_nhap_bp,
         users_bp,
         decks_bp,
         progress_bp,
