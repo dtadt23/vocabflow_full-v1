@@ -42,11 +42,11 @@
     if (idx >= pgWords.length) { showFinalResult(); return; }
     const w = pgWords[idx];
     if ($('pg-word'))    $('pg-word').textContent    = w.word    || '';
-    if ($('pg-ipa'))     $('pg-ipa').textContent     = w.ipa     ? `/${w.ipa}/` : '';
+    if ($('pg-ipa'))     $('pg-ipa').textContent     = w.ipa     ? `/${w.ipa.replace(/^\/|\/$/g, '')}/` : '';
     if ($('pg-meaning')) $('pg-meaning').textContent = w.meaning || '';
     // Hiển thị badge engine
     const badge = $('pg-engine-badge');
-    if (badge) badge.textContent = _SR ? '⚡ Miễn phí' : '🤖 Gemini AI';
+    if (badge) badge.textContent = '🤖 Gemini AI';
     showState('idle');
     updateProgress();
   }
@@ -230,7 +230,8 @@
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       audioChunks = [];
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+      // iPhone chỉ ghi được mp4.
+      const mimeType = ['audio/webm', 'audio/ogg', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t));
       mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.start(100);
@@ -264,46 +265,75 @@
         }, 80);
       });
 
-      // ── Nhánh 1: Web Speech API có kết quả → dùng luôn (FREE) ─────────────
-      if (_srResult && _srResult.length > 0) {
-        const w      = pgWords[pgIndex] || {};
-        const result = _scoreWebSpeech(w.word || '', _srResult);
-        renderResult(result);
-        return;
-      }
-
-      // ── Nhánh 2: Web Speech không dùng được → gọi Gemini AI (fallback) ────
-      const mimeType = audioChunks[0]?.type || 'audio/webm';
-      const blob     = new Blob(audioChunks, { type: mimeType });
-      const reader   = new FileReader();
-      reader.onload  = async ev => {
+      // Gemini nghe chính bản ghi âm nên chấm trước; lỗi hoặc hết lượt mới so chữ trình duyệt nghe được.
+      const w = pgWords[pgIndex] || {};
+      try {
+        const blob = new Blob(audioChunks, { type: audioChunks[0]?.type || 'audio/webm' });
+        const audio = await _dataUrl(await _toWav(blob));
+        const token = (window.currentUser && window.currentUser.token)
+                      || localStorage.getItem('vocabflow_authToken');
+        const huy = new AbortController();
+        const hen = setTimeout(() => huy.abort(), 28000);
+        let data;
         try {
-          const token   = (window.currentUser && window.currentUser.token)
-                          || localStorage.getItem('vocabflow_authToken');
-          const apiBase = window.BACKEND_API_URL || 'http://127.0.0.1:5000/api';
-          const w       = pgWords[pgIndex] || {};
-          const res = await fetch(apiBase + '/pronunciation/check', {
+          const res = await fetch(window.BACKEND_API_URL + '/pronunciation/check', {
             method : 'POST',
-            headers: {
-              'Content-Type' : 'application/json',
-              'Authorization': 'Bearer ' + token,
-            },
-            body: JSON.stringify({ word: w.word || '', ipa: w.ipa || '', audio: ev.target.result }),
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ word: w.word || '', ipa: w.ipa || '', audio }),
+            signal: huy.signal,
           });
-          if (!res.ok) throw new Error(`Server ${res.status}`);
-          const data = await res.json();
-          data.engine = data.engine || 'gemini';
-          renderResult(data);
-        } catch (e) {
-          renderResult({
-            score: 0, overall: 'Lỗi kết nối',
-            errors: e.message, correct: '', tip: 'Kiểm tra kết nối và thử lại.',
-            phonetic_feedback: '', engine: 'error',
-          });
+          if (!res.ok) throw new Error('Máy chủ báo lỗi ' + res.status);
+          data = await res.json();
+        } finally { clearTimeout(hen); }
+        if (data.overall === 'Không phân tích được') throw new Error(data.errors);
+        data.engine = 'gemini';
+        renderResult(data);
+      } catch (e) {
+        if (_srResult && _srResult.length > 0) {
+          renderResult(_scoreWebSpeech(w.word || '', _srResult));
+          return;
         }
-      };
-      reader.readAsDataURL(blob);
+        renderResult({
+          score: 0, overall: 'Chưa chấm được',
+          errors: 'AI đang lỗi hoặc hết lượt.', correct: '', tip: 'Thử lại sau ít phút.',
+          phonetic_feedback: '', engine: 'error',
+        });
+      }
     };
+  }
+
+  function _dataUrl(blob) {
+    return new Promise((xong, loi) => {
+      const r = new FileReader();
+      r.onload = () => xong(r.result);
+      r.onerror = loi;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // Đổi bản ghi sang WAV 16 kHz một kênh: định dạng Gemini chắc chắn đọc được. Không đổi được thì gửi nguyên.
+  async function _toWav(blob) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      ctx.close();
+      const rate = 16000;
+      const off = new OfflineAudioContext(1, Math.ceil(buf.duration * rate), rate);
+      const src = off.createBufferSource();
+      src.buffer = buf; src.connect(off.destination); src.start();
+      const pcm = (await off.startRendering()).getChannelData(0);
+      const v = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+      const chu = (vt, s) => [...s].forEach((c, i) => v.setUint8(vt + i, c.charCodeAt(0)));
+      chu(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); chu(8, 'WAVEfmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      chu(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+      pcm.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+      return new Blob([v], { type: 'audio/wav' });
+    } catch {
+      return blob;
+    }
   }
 
   // ── Event delegation ──────────────────────────────────────────────────────
@@ -322,10 +352,15 @@
     else if (id === 'pg-listen-btn') {
       const word = pgWords[pgIndex]?.word;
       if (!word) return;
-      const utter = new SpeechSynthesisUtterance(word);
-      utter.lang = 'en-US'; utter.rate = 0.85;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(utter);
+      const docTrinhDuyet = () => {
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'en-US'; utter.rate = 0.85;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utter);
+      };
+      const voice = (window.currentUser && window.currentUser.preferred_voice) || 'en-US-AriaNeural';
+      new Audio(`${window.BACKEND_API_URL}/audio?text=${encodeURIComponent(word)}&voice=${voice}`)
+        .play().catch(docTrinhDuyet);
     }
     else if (id === 'pg-retry-btn') {
       pgScores.pop();

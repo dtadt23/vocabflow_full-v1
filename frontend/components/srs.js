@@ -42,7 +42,11 @@
       function applyToCircle(img, ini, circle) {
         if (!circle) return;
         circle.style.background = stored ? 'transparent' : grad;
-        if (stored) { img.src = stored; img.style.display = 'block'; ini.style.display = 'none'; }
+        if (stored) {
+          // Ảnh mất thì hiện chữ cái thay vì khung ảnh hỏng.
+          img.onerror = () => { img.style.display = 'none'; ini.style.display = 'flex'; ini.textContent = initials; circle.style.background = grad; };
+          img.src = stored; img.style.display = 'block'; ini.style.display = 'none';
+        }
         else { img.style.display = 'none'; ini.style.display = 'flex'; ini.textContent = initials; }
       }
 
@@ -74,7 +78,9 @@
     window.hideAvatar = hideAvatar;
 
     // File upload handler (in Settings)
-    document.getElementById('avatar-file-input')?.addEventListener('change', function(e) {
+    // Ô chọn ảnh nằm trong views/settings.html, nạp sau file này: bắt sự kiện ở document.
+    document.addEventListener('change', function(e) {
+      if (e.target.id !== 'avatar-file-input') return;
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -121,7 +127,7 @@
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
-      this.value = '';
+      e.target.value = '';
     });
 
     // Hide any "Chào, ..." greeting button that script.js may inject into .user-area
@@ -263,10 +269,23 @@
       }
       const next = new Date();
       next.setDate(next.getDate() + interval);
-      return { ...card, interval, ef, reps, lastReview: today, nextReview: next.toISOString().split('T')[0] };
+      return { ...card, interval, ef, reps, lastReview: today, nextReview: localDay(next) };
     }
 
-    function todayStr() { return new Date().toISOString().split('T')[0]; }
+    function todayStr() { return localDay(); }
+
+    // Kết quả Trắc nghiệm / Điền từ cập nhật lịch ôn ngắt quãng.
+    window.srsGradeByWord = function(wordObj, correct) {
+      const data = getSrsData();
+      const chu = (wordObj?.word || '').toLowerCase();
+      const key = data[wordObj?.id] ? wordObj.id
+        : Object.keys(data).find(k => (data[k].word || '').toLowerCase() === chu);
+      if (!key) return;
+      if (correct && data[key].nextReview > todayStr()) return; // chưa đến hạn thì không đẩy lịch
+      data[key] = sm2Update(data[key], correct ? 2 : 0);
+      saveSrsData(data);
+      updateSrsBadges();
+    };
 
     // Register a word as "learned today" for SRS
     function srsRegisterWord(wordObj, deckName) {
@@ -286,25 +305,13 @@
     // Hook into handleMarkWord to capture learned words
     const _origHandleMarkWord = window.handleMarkWord;
     window.handleMarkWord = async function(status) {
+      // Lấy từ TRƯỚC khi gọi hàm gốc (hàm gốc nhảy sang từ kế). Các biến khai báo bằng let
+      // trong main.js không nằm trên window nên phải gọi thẳng tên.
+      const deck = _getActiveDeck();
+      const word = deck?.words?.[currentIndex];
+      const deckName = deck?.name || '';
       if (_origHandleMarkWord) await _origHandleMarkWord.apply(this, arguments);
-      if (status === 'learned') {
-        let word = null, deckName = '';
-
-        // M10-FIX: xử lý cả bộ từ nhóm (groupStudyMode) — trước đây bị bỏ qua hoàn toàn
-        if (window.groupStudyMode && window.activeGroupDeck) {
-          const idx = window.currentIndex;
-          word      = window.activeGroupDeck.words?.[idx];
-          deckName  = window.activeGroupDeck.name || 'Nhóm học';
-        } else if (window.activeDeckId && window.decks) {
-          const deck = window.decks.find(d => d.id === window.activeDeckId);
-          if (deck && window.currentIndex !== undefined) {
-            word     = deck.words?.[window.currentIndex];
-            deckName = deck.name || '';
-          }
-        }
-
-        if (word) srsRegisterWord(word, deckName);
-      }
+      if (status === 'learned' && word) srsRegisterWord(word, deckName);
       updateSrsBadges();
     };
 
@@ -431,8 +438,11 @@
     }
 
     // Wire up buttons
-    document.getElementById('start-srs-due-btn')?.addEventListener('click', () => openSrsGame('due'));
-    document.getElementById('start-srs-today-btn')?.addEventListener('click', () => openSrsGame('today'));
+    // Hai nút này nằm trong views/learning.html, nạp sau file này.
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#start-srs-due-btn')) openSrsGame('due');
+      else if (e.target.closest('#start-srs-today-btn')) openSrsGame('today');
+    });
     document.getElementById('srs-show-btn')?.addEventListener('click', () => {
       document.getElementById('srs-card-front').classList.add('hidden');
       document.getElementById('srs-card-back').classList.remove('hidden');

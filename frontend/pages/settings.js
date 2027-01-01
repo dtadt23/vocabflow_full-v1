@@ -165,7 +165,8 @@ async function setupSettings() {
   if (testVoiceBtn) {
     testVoiceBtn.onclick = (e) => {
       e.preventDefault();
-      if (voiceSelect) new Audio(`${BACKEND_API_URL}/audio?text=Hello, this is my new voice.&voice=${voiceSelect.value}`).play();
+      if (voiceSelect) new Audio(`${BACKEND_API_URL}/audio?text=Hello, this is my new voice.&voice=${voiceSelect.value}`).play()
+        .catch(() => alert('Chưa phát được giọng này, thử lại sau.'));
     };
   }
   if (refreshVoicesBtn) {

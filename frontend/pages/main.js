@@ -552,7 +552,7 @@ function setupEventListeners() {
       words = deck ? (deck.words || []) : [];
     }
     const count = parseInt(document.getElementById('review-count-select')?.value) || words.length;
-    words = words.sort(() => Math.random() - 0.5).slice(0, isNaN(count) ? words.length : count);
+    words = [...words].sort(() => Math.random() - 0.5).slice(0, isNaN(count) ? words.length : count);
     if (typeof window.startPronunciationMode === 'function') {
       window.startPronunciationMode(words);
     }
@@ -573,7 +573,7 @@ function setupEventListeners() {
 async function trackStudyActivity() {
   if (!currentUser) return;
   try {
-    const local_date = new Date().toISOString().split('T')[0];
+    const local_date = localDay();
     const response = await fetch(`${BACKEND_API_URL}/user/study_action`, {
       method: "POST",
       headers: { Authorization: `Bearer ${currentUser.token}`, "Content-Type": "application/json" },

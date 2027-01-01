@@ -273,7 +273,7 @@ function setupFillInput(currentWord) {
   elements.quizArea.classList.add("hidden");
 
   let hint = "";
-  if (currentWord.ipa) hint += `/ ${currentWord.ipa} /`;
+  if (currentWord.ipa) hint += `/ ${currentWord.ipa.replace(/^\/|\/$/g, '')} /`;
   elements.questionHint.textContent = hint;
   elements.questionHint.classList.remove("hidden");
   elements.fillInput.focus();
@@ -295,8 +295,28 @@ function handleFillAnswer() {
   showFeedback(isCorrect, correctWord.word);
 }
 
+// Trả lời sai: đưa từ vào "Cần xem lại".
+function _markReviewNeededWord(word) {
+  if (!word || !word.id || !word.deckId || word.deckId === 'srs') return;
+  if (!progress[word.deckId]) progress[word.deckId] = { learnedWords: new Set(), reviewNeeded: new Set() };
+  if (!progress[word.deckId].reviewNeeded) progress[word.deckId].reviewNeeded = new Set();
+  progress[word.deckId].learnedWords.delete(word.id);
+  progress[word.deckId].reviewNeeded.add(word.id);
+  if (currentUser && currentUser.token) {
+    fetch(`${BACKEND_API_URL}/progress/${word.deckId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentUser.token}` },
+      body: JSON.stringify({ word_id: word.id, status: 'review' }),
+    }).catch(() => {});
+  }
+  saveDataToStorage();
+}
+
 function showFeedback(isCorrect, correctAnswer) {
   if (reviewTimerInterval) clearInterval(reviewTimerInterval);
+  const tuVuaHoi = reviewWordList[reviewCurrentIndex - 1];
+  if (!isCorrect) _markReviewNeededWord(tuVuaHoi);
+  window.srsGradeByWord?.(tuVuaHoi, isCorrect);
 
   if (isCorrect) {
     reviewScore++;

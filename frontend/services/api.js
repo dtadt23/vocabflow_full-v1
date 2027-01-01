@@ -14,8 +14,26 @@ const BACKEND_API_URL = (() => {
 })();
 window.BACKEND_API_URL = BACKEND_API_URL;
 
+// Ngày theo giờ máy người học (toISOString cho ngày UTC, trước 7 giờ sáng bị tính là hôm qua).
+window.localDay = (d = new Date()) =>
+  new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
 const Api = (() => {
   'use strict';
+
+  // Nhiều chỗ gọi fetch trực tiếp: bọc fetch để token hết hạn (60 phút) thì tự gia hạn.
+  const _fetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const res = await _fetch(input, init);
+    if (res.status !== 401 || typeof input !== 'string' || !input.startsWith(BACKEND_API_URL)
+        || input.includes('/auth/') || input.endsWith('/login')) return res;
+    const headers = new Headers(init && init.headers);
+    if (!headers.has('Authorization') || !getRefreshToken()) return res;
+    try { await _tryRefresh(); } catch { return res; }
+    headers.set('Authorization', 'Bearer ' + getToken());
+    if (window.currentUser) window.currentUser.token = getToken();
+    return _fetch(input, { ...init, headers });
+  };
 
   function getToken() {
     return localStorage.getItem('vocabflow_authToken') || '';

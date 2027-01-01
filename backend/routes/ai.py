@@ -297,4 +297,4 @@ def check_pronunciation():
             "errors": str(e),
             "tip": "Kiểm tra kết nối server và thử lại.",
             "phonetic_feedback": "",
-        }), 200
+        }), 502

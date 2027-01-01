@@ -6,7 +6,7 @@ import base64
 import os
 
 from bson.objectid import ObjectId
-from flask import Blueprint, jsonify, request, send_from_directory
+from flask import Response, Blueprint, jsonify, request, send_from_directory
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -88,11 +88,11 @@ def upload_avatar():
     try:
         header, encoded = avatar_data.split(",", 1)
         img_bytes = base64.b64decode(encoded)
-        filename = f"{current_user_id}.jpg"
-        filepath = os.path.join(Config.AVATAR_DIR, filename)
-
-        with open(filepath, "wb") as f:
-            f.write(img_bytes)
+        if not img_bytes.startswith(b"\xff\xd8"):
+            return jsonify({"msg": "Ảnh phải ở dạng JPEG"}), 400
+        # Lưu trong MongoDB: ổ đĩa của Render gói miễn phí bị xoá mỗi lần khởi động lại.
+        db.get_db().avatars.update_one(
+            {"user_id": ObjectId(current_user_id)}, {"$set": {"data": img_bytes}}, upsert=True)
 
         avatar_url = f"/api/user/avatar/{current_user_id}"
         db.users_col().update_one(
@@ -107,6 +107,11 @@ def upload_avatar():
 @users_bp.route("/api/user/avatar/<string:user_id>", methods=["GET"])
 def serve_avatar(user_id):
     """Phục vụ file ảnh đại diện."""
+    if ObjectId.is_valid(user_id):
+        anh = db.get_db().avatars.find_one({"user_id": ObjectId(user_id)})
+        if anh:
+            return Response(bytes(anh["data"]), mimetype="image/jpeg")
+    # Ảnh cũ còn nằm trên đĩa.
     filename = f"{user_id}.jpg"
     filepath = os.path.join(Config.AVATAR_DIR, filename)
     if not os.path.exists(filepath):
@@ -119,6 +124,7 @@ def serve_avatar(user_id):
 def delete_avatar():
     """Xóa ảnh đại diện."""
     current_user_id = get_jwt_identity()
+    db.get_db().avatars.delete_one({"user_id": ObjectId(current_user_id)})
     filepath = os.path.join(Config.AVATAR_DIR, f"{current_user_id}.jpg")
     if os.path.exists(filepath):
         os.remove(filepath)

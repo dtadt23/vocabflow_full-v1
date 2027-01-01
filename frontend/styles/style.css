@@ -5366,3 +5366,5 @@ textarea.form-input {
     font-size: 1rem !important;
   }
 }
+
+.pronun-overlay { z-index: 10000; }

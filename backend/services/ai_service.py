@@ -22,11 +22,9 @@ _DEFAULT_MODEL = "gemini-2.0-flash"
 # Models thử theo thứ tự cho pronunciation (audio inline).
 # Admin có thể override model đầu tiên qua DB config "gemini_pronunciation_model".
 _AUDIO_MODELS = [
-    "gemini-2.0-flash",      # model chính (hỗ trợ audio multimodal)
-    "gemini-2.5-flash",      # fallback — xác nhận hoạt động với audio
-    "gemini-2.0-flash-001",  # specific stable version của 2.0
-    "gemini-2.0-flash-lite", # lite variant — nhẹ hơn, ít bị rate-limit hơn
-    # gemini-1.5-* đã bị removed khỏi API v1beta — không dùng
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
 ]
 
 # ── Key Rotation ──────────────────────────────────────────────────────────────
@@ -328,6 +326,8 @@ def check_pronunciation(word: str, audio_bytes: bytes, ipa: str = "") -> dict:
         mime = "audio/ogg"
     elif audio_bytes[:4] in (b"RIFF", b"riff"):
         mime = "audio/wav"
+    elif audio_bytes[4:8] == b"ftyp":
+        mime = "audio/mp4"  # iPhone
     else:
         mime = "audio/webm"  # default (webm starts with EBML \x1aE\xdf\xa3)
 
@@ -361,7 +361,7 @@ def check_pronunciation(word: str, audio_bytes: bytes, ipa: str = "") -> dict:
         for attempt in range(len(keys)):
             key = _get_next_pronunciation_key()
             try:
-                result_text = _call_gemini_api(contents, key, audio_model, timeout=90)
+                result_text = _call_gemini_api(contents, key, audio_model, timeout=12)
                 if model_attempt > 0:
                     logger.info(f"Pronunciation thành công với model '{audio_model}' (attempt #{model_attempt+1})")
                 break
