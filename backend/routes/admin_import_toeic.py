@@ -605,7 +605,9 @@ def _process_zip(file_storage, tmpdir: str, overwrite: bool):
     # Windows không hỗ trợ trailing-space trong tên thư mục (vd: "Audio /PART 1")
     # → extract thủ công, strip spaces khỏi từng phần của đường dẫn
     try:
-        with zipmod.ZipFile(file_storage.stream, "r") as zf:
+        # Đọc vào bộ nhớ: Python < 3.11 không mở được ZIP thẳng từ luồng upload
+        # (SpooledTemporaryFile thiếu seekable) nên mọi file đều bị bỏ qua
+        with zipmod.ZipFile(io.BytesIO(file_storage.read()), "r") as zf:
             # Bảo mật: chặn path traversal
             for name in zf.namelist():
                 if ".." in name or name.startswith("/") or name.startswith("\\"):
@@ -808,6 +810,12 @@ def _process_zip(file_storage, tmpdir: str, overwrite: bool):
     # ── 8. Tạo / cập nhật toeic_sets ─────────────────────────────────────────
     existing = db.toeic_sets_col().find_one({"code": set_code})
     if existing and overwrite:
+        # Gỡ mã bộ đề khỏi câu cũ (vẫn giữ trong ngân hàng), nếu không bài luyện sẽ ra gấp đôi
+        for col, new_ids in ((db.toeic_questions_col(), inserted_p5),
+                             (db.toeic_passages_col(), list(inserted_p6) + list(inserted_p7)),
+                             (db.toeic_listening_col(), inserted_ls)):
+            col.update_many({"set_codes": set_code, "_id": {"$nin": list(new_ids)}},
+                            {"$pull": {"set_codes": set_code}})
         db.toeic_sets_col().update_one({"code": set_code}, {"$set": {
             "part5_ids":     list(inserted_p5),
             "part6_ids":     list(inserted_p6),
