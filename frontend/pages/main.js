@@ -446,6 +446,14 @@ function setupEventListeners() {
       switchView(item.getAttribute('data-view-target'));
     });
   });
+  // Ngăn "Thêm": bấm nút thì mở/đóng, bấm chỗ khác (kể cả một mục trong ngăn) thì đóng
+  const moreBtn = document.getElementById('mnav-more');
+  const sheet = document.getElementById('mnav-sheet');
+  document.addEventListener('click', (e) => {
+    if (!moreBtn || !sheet) return;
+    sheet.hidden = moreBtn.contains(e.target) ? !sheet.hidden : true;
+    moreBtn.setAttribute('aria-expanded', String(!sheet.hidden));
+  }, true);
   // ──────────────────────────────────────────────────────────
 
   // Click ngoài modal để đóng

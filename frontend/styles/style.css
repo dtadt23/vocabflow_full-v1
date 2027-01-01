@@ -5386,3 +5386,62 @@ textarea.form-input {
 }
 .word-text, .word-title, .word-meaning { overflow-wrap: anywhere; }
 #word-ipa:empty { display: none; }
+
+/* =========================================================
+   ĐIỆN THOẠI: bố cục gọn
+   ========================================================= */
+@media (max-width: 480px) {
+  /* Thanh dưới 5 mục */
+  .mobile-nav-bar { padding-left: .25rem; padding-right: .25rem; }
+  .mobile-nav-item, .mobile-nav-more { font-size: .68rem; white-space: nowrap; max-width: none; min-height: 52px; }
+  .mobile-nav-more {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: .22rem;
+    padding: .5rem .25rem .3rem; border: none; background: none; cursor: pointer;
+    font-family: inherit; font-weight: 600; color: hsl(var(--muted-foreground));
+  }
+  .mobile-nav-more svg { width: 22px; height: 22px; stroke-width: 1.8; }
+  .mobile-nav-bar:has(.mobile-nav-sheet .active) .mobile-nav-more { color: hsl(var(--primary)); font-weight: 700; }
+  .mobile-nav-sheet {
+    position: absolute; right: .5rem; bottom: calc(100% + .5rem); min-width: 190px;
+    display: flex; flex-direction: column; padding: .35rem;
+    background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+    border-radius: 1rem; box-shadow: 0 10px 30px rgb(0 0 0 / .18);
+  }
+  .mobile-nav-sheet[hidden] { display: none; }
+  .mobile-nav-sheet .mobile-nav-item {
+    flex: none; flex-direction: row; justify-content: flex-start; gap: .75rem;
+    min-height: 46px; padding: .6rem .8rem; font-size: .9rem; text-align: left;
+  }
+  .mobile-nav-sheet .mobile-nav-item.active { background: hsl(var(--primary) / .1); }
+  .mobile-nav-sheet .mobile-nav-item.active::after { display: none; }
+
+  /* Đầu trang: "Cài Đặt" đã có trong ngăn Thêm */
+  .user-area [data-view-target="settings"] { display: none; }
+  .header-content { padding: .45rem 0; }
+  .container { padding: 10px .85rem; }
+  .page-title { font-size: 1.45rem !important; margin-bottom: .25rem; }
+  .page-subtitle { font-size: .85rem !important; }
+
+  #word-text { font-size: clamp(1.8rem, 10vw, 2.8rem) !important; letter-spacing: -1px !important; }
+  #meaning-text { font-size: 1.5rem !important; }
+
+  .fab-chat { width: 46px; height: 46px; }
+  /* ngăn "Thêm" đang mở thì thanh dưới nằm trên nút chat */
+  .mobile-nav-bar:has(.mobile-nav-sheet:not([hidden])) { z-index: 101; }
+}
+@media (max-width: 480px) {
+  .action-buttons { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem; width: 100%; }
+  .action-buttons .btn { min-width: 0; min-height: 46px; padding: .5rem .4rem; justify-content: center; white-space: nowrap; }
+}
+
+/* Bài học dưới 768px (cả máy xoay ngang, máy tính bảng nhỏ): xếp dọc, thanh trên cuộn được */
+@media (max-width: 768px) {
+  /* Bài học: chọn bộ -> thẻ học -> danh sách từ */
+  .main-grid { margin-top: 0; gap: .75rem; }
+  .main-grid > .sidebar { display: contents; }
+  .main-grid .my-decks-card { order: 0; min-width: 0; }
+  .main-grid .learning-area { order: 1; }
+  .main-grid .word-list-card { order: 2; min-width: 0; }
+  .header-content > .navigation { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav-link { white-space: nowrap; }
+}

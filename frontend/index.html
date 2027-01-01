@@ -115,24 +115,6 @@
         </svg>
         Thư Viện
       </a>
-      <a href="#" class="mobile-nav-item" data-view-target="progress" id="mnav-progress">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-        Xếp Hạng
-      </a>
-      <a href="#" class="mobile-nav-item" data-view-target="toeic" id="mnav-toeic">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-        </svg>
-        TOEIC
-      </a>
-      <a href="#" class="mobile-nav-item" data-view-target="mocktest" id="mnav-mocktest">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-        </svg>
-        Thi thử
-      </a>
       <a href="#" class="mobile-nav-item" data-view-target="group" id="mnav-group">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -140,15 +122,41 @@
           <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
           <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
-        Nhóm học
+        Nhóm
       </a>
-      <button class="mobile-nav-item" data-view-target="settings" id="mnav-settings">
+      <button type="button" class="mobile-nav-more" id="mnav-more" aria-expanded="false" aria-controls="mnav-sheet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>
+        </svg>
+        Thêm
+      </button>
+      <div class="mobile-nav-sheet" id="mnav-sheet" hidden>
+        <a href="#" class="mobile-nav-item" data-view-target="progress" id="mnav-progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        Xếp Hạng
+      </a>
+        <a href="#" class="mobile-nav-item" data-view-target="toeic" id="mnav-toeic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+        TOEIC
+      </a>
+        <a href="#" class="mobile-nav-item" data-view-target="mocktest" id="mnav-mocktest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+        </svg>
+        Thi thử
+      </a>
+        <button class="mobile-nav-item" data-view-target="settings" id="mnav-settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
         </svg>
         Cài Đặt
       </button>
+      </div>
     </nav>
 
     <main class="main">
