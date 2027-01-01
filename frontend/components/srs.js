@@ -182,7 +182,19 @@
     // ─── SRS MODULE ───────────────────────────────────────────────────
     const SRS_KEY = 'vocabflow_srs';
 
+    const SRS_OWNER_KEY = 'vocabflow_srs_owner';
+    // Đổi sang tài khoản khác trên cùng máy thì bỏ lịch của người trước
+    // (lịch của họ vẫn nằm trên máy chủ). Lịch học lúc chưa đăng nhập thì được giữ.
+    function claimSrsOwner() {
+      const user = window.currentUser?.username;
+      if (!user) return;
+      const owner = localStorage.getItem(SRS_OWNER_KEY);
+      if (owner === user) return;
+      if (owner) localStorage.removeItem(SRS_KEY);
+      localStorage.setItem(SRS_OWNER_KEY, user);
+    }
     function getSrsData() {
+      claimSrsOwner();
       try { return JSON.parse(localStorage.getItem(SRS_KEY) || '{}'); }
       catch { return {}; }
     }
@@ -219,6 +231,7 @@
     async function loadSrsFromDb() {
       const token = window.currentUser && window.currentUser.token;
       if (!token) return;
+      claimSrsOwner();
       try {
         const res = await fetch((window.BACKEND_API_URL || '/api') + '/srs/progress', {
           headers: { 'Authorization': 'Bearer ' + token },
@@ -226,12 +239,12 @@
         if (!res.ok) return;
         const { srs } = await res.json();
         if (!srs || Object.keys(srs).length === 0) return;
-        // Merge: DB wins nếu nextReview DB xa hơn (tức là đã được ôn trên thiết bị khác)
+        // Lần ôn mới nhất thắng; cùng ngày ôn thì giữ bản trên máy
         const local = getSrsData();
         const merged = { ...local };
         for (const [k, v] of Object.entries(srs)) {
           const loc = local[k];
-          if (!loc || (v.nextReview && v.nextReview > (loc.nextReview || ''))) {
+          if (!loc || (v.lastReview || '') > (loc.lastReview || '')) {
             merged[k] = v;
           }
         }
@@ -315,16 +328,18 @@
       updateSrsBadges();
     };
 
+    function allCards() {
+      return Object.entries(getSrsData()).map(([id, card]) => ({ ...card, id }));
+    }
+
     function getDueWords() {
-      const data = getSrsData();
       const today = todayStr();
-      return Object.values(data).filter(w => w.nextReview <= today);
+      return allCards().filter(w => w.nextReview <= today);
     }
 
     function getTodayWords() {
-      const data = getSrsData();
       const today = todayStr();
-      return Object.values(data).filter(w => w.learnedDate === today);
+      return allCards().filter(w => w.learnedDate === today);
     }
 
     function updateSrsBadges() {
@@ -389,7 +404,7 @@
       document.getElementById('srs-example-back').textContent = word.exampleEn ? '"' + word.exampleEn + '"' : '';
 
       // Compute preview intervals
-      const cur = srsDataSnapshot[Object.keys(srsDataSnapshot).find(k => srsDataSnapshot[k].word === word.word) || ''] || { interval: word.interval || 1, ef: word.ef || 2.5, reps: word.reps || 0 };
+      const cur = srsDataSnapshot[word.id] || { interval: word.interval || 1, ef: word.ef || 2.5, reps: word.reps || 0 };
       const iHard = Math.max(1, Math.round((cur.interval || 1) * 1.2));
       const iGood = (cur.reps||0) < 2 ? (cur.reps||0) === 0 ? 1 : 3 : Math.round((cur.interval||1) * (cur.ef||2.5));
       const iEasy = (cur.reps||0) === 0 ? 4 : Math.round((cur.interval||1) * (cur.ef||2.5) * 1.3);
@@ -406,8 +421,8 @@
       const word = srsQueue[srsIdx];
       // Find key in srs data
       const data = getSrsData();
-      const key = Object.keys(data).find(k => data[k].word === word.word);
-      if (key) {
+      const key = data[word.id] ? word.id : null;
+      if (key && (rating === 0 || data[key].nextReview <= todayStr())) {
         data[key] = sm2Update(data[key], rating);
         saveSrsData(data);
         srsDataSnapshot = data;
@@ -435,6 +450,7 @@
         '🌱 Đừng nản lòng — lặp lại nhiều hơn sẽ nhớ thôi!';
       document.getElementById('srs-progress-fill').style.width = '100%';
       updateSrsBadges();
+      if (total > 0) window.trackStudyActivity?.(); // ôn thẻ cũng tính là có học hôm nay
     }
 
     // Wire up buttons

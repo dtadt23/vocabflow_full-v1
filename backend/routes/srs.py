@@ -65,9 +65,14 @@ def save_srs_progress():
     uid_obj = ObjectId(uid)
     col = db.get_db().srs_progress
 
+    # Máy mở lâu vẫn giữ bản cũ: không cho nó ghi đè lần ôn mới hơn từ máy khác
+    da_co = {r["word_id"]: r.get("lastReview", "")
+             for r in col.find({"user_id": uid_obj}, {"word_id": 1, "lastReview": 1})}
     ops = []
     for word_id, card in words.items():
         if not isinstance(card, dict):
+            continue
+        if (card.get("lastReview") or "") < (da_co.get(str(word_id)) or ""):
             continue
         ops.append({
             "filter": {"user_id": uid_obj, "word_id": str(word_id)},

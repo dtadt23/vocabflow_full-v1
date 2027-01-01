@@ -1166,7 +1166,9 @@ function vpErrorItemAction(key) {
         else if (i === chon) el.classList.add('wrong');
       });
       ov.querySelector('[data-result]').style.display = '';
-      await _vpApi(url + '/review', 'POST', { quality: chon === s.correct_index ? 4 : 1 });
+      // Đúng nhưng chưa đến hạn (vừa làm sai xong, xem lại ngay) thì không đẩy lịch
+      const dung = chon === s.correct_index;
+      if (!dung || item.is_due) await _vpApi(url + '/review', 'POST', { quality: dung ? 4 : 1 });
     }
     if (act === 'delete' && confirm('Xóa câu này khỏi sổ câu sai?')) {
       await _vpApi(url, 'DELETE');

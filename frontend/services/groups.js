@@ -213,7 +213,7 @@ async function loadGroupDecksToSidebar() {
           <span style="font-weight:700;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">${escHtml(d.name)}</span>
           <div style="display:flex;gap:0.25rem;flex-shrink:0;align-items:center">
             <span style="font-size:0.67rem;background:hsl(var(--primary)/0.1);color:hsl(var(--primary));padding:1px 5px;border-radius:20px;font-weight:700">${(d.words||[]).length} từ</span>
-            <button onclick="event.stopPropagation();openEditGroupDeck(this.closest('[data-deck]'))"
+            <button ${d.is_owner ? '' : 'hidden'} onclick="event.stopPropagation();openEditGroupDeck(this.closest('[data-deck]'))"
               style="font-size:0.65rem;padding:1px 5px;border:1px solid hsl(var(--border));border-radius:5px;background:transparent;cursor:pointer;color:hsl(var(--muted-foreground))" title="Sửa">✏️</button>
           </div>
         </div>
@@ -238,7 +238,8 @@ window.handleLoadGroupDeck = async function(el) {
       // tránh id tạm gw-N bị reset mỗi lần load (phá vỡ SRS tracking)
       id: w.id || `${deck.id || 'grp'}_${(w.word || '').toLowerCase().replace(/\s+/g,'_')}_${i}`,
       word: w.word, ipa: w.ipa || '', meaning: w.meaning,
-      example: { en: w.example_en || '', vi: w.example_vi || '' }
+      type: w.type || '',
+      example: { en: w.example_en || w.example?.en || '', vi: w.example_vi || w.example?.vi || '' }
     })),
     _isGroupDeck: true,
     _groupId: deck.group_id,
@@ -258,8 +259,10 @@ window.handleLoadGroupDeck = async function(el) {
       });
       if (res.ok) {
         const data = await res.json();
-        const learnedIds = new Set((data.learned_words || []).map(w => w.word_id || w));
-        progress[deck.id] = { learnedWords: learnedIds };
+        const ds = data.learned_words || [];
+        const learnedIds = new Set(ds.filter(w => w.status !== 'review').map(w => w.word_id || w));
+        progress[deck.id] = { learnedWords: learnedIds,
+          reviewNeeded: new Set(ds.filter(w => w.status === 'review').map(w => w.word_id)) };
         // Tìm từ đầu tiên chưa học để bắt đầu
         const firstUnlearned = activeGroupDeck.words.findIndex(w => !learnedIds.has(w.id));
         currentIndex = firstUnlearned >= 0 ? firstUnlearned : 0;
@@ -292,7 +295,8 @@ window.openEditGroupDeck = async function(el) {
   document.getElementById('deck-name').value = deck.name || '';
   const container = document.getElementById('word-inputs-container');
   container.innerHTML = '';
-  (deck.words || []).forEach(w => addWordInputField(w));
+  (deck.words || []).forEach(w => addWordInputField({ ...w,
+    example: { en: w.example_en || w.example?.en || '', vi: w.example_vi || w.example?.vi || '' } }));
   const countEl = document.getElementById('word-count-in-modal');
   if (countEl) countEl.textContent = `${(deck.words||[]).length} từ`;
   const preview = document.getElementById('word-preview-container');

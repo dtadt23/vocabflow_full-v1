@@ -60,6 +60,7 @@ async function loadDataFromStorage() {
         });
         if (meRes.ok) {
           const meData = await meRes.json();
+          if (meData.theme) applyTheme(meData.theme);
           if (meData.avatar_url) {
             const base = BACKEND_API_URL.replace(/\/api$/, '');
             currentUser.avatar_url = base + meData.avatar_url + '?t=' + Date.now();
@@ -271,7 +272,7 @@ function showLearningContent() {
 // DECK MANAGEMENT
 // =========================================================
 function handleSelectDeck(deckId) {
-  if (activeDeckId === deckId) return;
+  if (activeDeckId === deckId && !groupStudyMode) return;
   activeDeckId = deckId;
   localStorage.setItem("vocabflow_lastActiveDeck", deckId);
   currentIndex = 0; isFlipped = false;
@@ -322,9 +323,11 @@ function handleEditDeck(deckId) {
   elements.deckModal.classList.remove("hidden");
 }
 
+const isServerDeckId = (id) => /^[a-f0-9]{24}$/i.test(id || "");
+
 async function handleDeleteDeck(deckId) {
   if (!confirm("Bạn có chắc chắn muốn xóa bộ từ này không?")) return;
-  if (currentUser) {
+  if (currentUser && isServerDeckId(deckId)) {
     try {
       const response = await fetch(`${BACKEND_API_URL}/decks/${deckId}`, {
         method: "DELETE", headers: { Authorization: `Bearer ${currentUser.token}` },
@@ -333,7 +336,7 @@ async function handleDeleteDeck(deckId) {
       if (response.ok) {
         await loadDataFromStorage();
         if (activeDeckId === deckId) { activeDeckId = decks.length > 0 ? decks[0].id : null; localStorage.removeItem("vocabflow_lastActiveDeck"); }
-        renderDeckList(); updateDisplay();
+        renderDeckList(); updateActiveDeckLabel(); updateDisplay();
       } else alert(`Lỗi khi xóa bộ từ: ${data.msg || "Không xác định"}`);
     } catch { alert("Không thể kết nối đến server để xóa bộ từ."); }
   } else {
@@ -341,7 +344,7 @@ async function handleDeleteDeck(deckId) {
     if (progress[deckId]) delete progress[deckId];
     saveDataToStorage();
     if (activeDeckId === deckId) { activeDeckId = decks.length > 0 ? decks[0].id : null; }
-    renderDeckList(); updateDisplay();
+    renderDeckList(); updateActiveDeckLabel(); updateDisplay();
   }
 }
 
@@ -467,11 +470,12 @@ async function handleMarkWord(status) {
         if (response.ok && status === "learned") { trackStudyActivity(); loadProgressViewData(); }
       } else if (groupStudyGroupId && groupStudyDeck) {
         // Bộ từ nhóm — lưu progress nhóm
-        await fetch(`${BACKEND_API_URL}/groups/${groupStudyGroupId}/progress/${groupStudyDeck.id}`, {
+        const res = await fetch(`${BACKEND_API_URL}/groups/${groupStudyGroupId}/progress/${groupStudyDeck.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentUser.token}` },
           body: JSON.stringify({ word_id: currentWord.id, status }),
         });
+        if (res.ok && status === "learned") trackStudyActivity();
       }
     } catch { console.error("Error updating progress"); }
   }
@@ -528,7 +532,9 @@ function handleReset() {
 
   // M1-FIX: đồng bộ reset lên server (nếu đã đăng nhập), không chỉ localStorage
   if (window.currentUser && window.currentUser.token && activeDeck.id) {
-    fetch(`${BACKEND_API_URL}/progress/${activeDeck.id}/reset`, {
+    const noi = groupStudyMode && activeGroupDeck
+      ? `groups/${groupStudyGroupId}/progress/${activeDeck.id}` : `progress/${activeDeck.id}/reset`;
+    fetch(`${BACKEND_API_URL}/${noi}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${window.currentUser.token}` },
     }).catch(err => console.warn("Reset server progress failed:", err));
@@ -545,6 +551,8 @@ function handleReset() {
 }
 
 function handleKeyPress(e) {
+  // Đang gõ chữ thì không bắt phím tắt
+  if (e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
   const modalsOpen = !elements.deckModal.classList.contains("hidden") ||
     !elements.loginModal.classList.contains("hidden") ||
     !elements.registerModal.classList.contains("hidden") ||
@@ -555,6 +563,10 @@ function handleKeyPress(e) {
     else if (e.key === "ArrowLeft") handlePrevious();
     else if (e.key === "ArrowRight") handleNext();
     else if (e.key === "Enter" && isFlipped) handleMarkWord("learned");
+    // Phím 1/2 như gợi ý trên màn hình, chỉ khi đang thấy thẻ từ
+    else if ((e.key === "1" || e.key === "2") && !e.ctrlKey && !e.metaKey && !e.altKey && elements.flashcard.offsetParent
+             && (document.getElementById("srs-overlay")?.classList.contains("hidden") ?? true))
+      handleMarkWord(e.key === "2" ? "learned" : "review");
     else if (e.key === "Escape") { handleCloseDeckModal(); closeLoginModal(); closeRegisterModal(); closeChatModal(); document.body.style.overflow = ""; }
   }
 }
@@ -602,19 +614,26 @@ async function handleSaveDeck() {
   // ── Save bộ từ thường ─────────────────────────────────
   const deckData = { name, words };
   let method = "POST", url = `${BACKEND_API_URL}/decks`;
-  if (editingDeckId) { method = "PUT"; url = `${BACKEND_API_URL}/decks/${editingDeckId}`; }
+  // Bộ mẫu chỉ có trên máy: sửa xong thì lưu thành bộ mới trên máy chủ
+  if (editingDeckId && (!currentUser || isServerDeckId(editingDeckId))) { method = "PUT"; url = `${BACKEND_API_URL}/decks/${editingDeckId}`; }
   if (currentUser) {
     try {
       const res = await fetch(url, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentUser.token}` }, body: JSON.stringify(deckData) });
       const data = await res.json();
       if (res.ok) {
         alert(data.msg || "Bộ từ đã được lưu!");
-        await loadDataFromStorage(); renderDeckList(); handleCloseDeckModal();
-        if (editingDeckId === activeDeckId) { currentIndex = 0; isFlipped = false; elements.flashcard.classList.remove("flipped"); elements.actionButtons.classList.remove("show"); updateDisplay(); }
-        else if (!activeDeckId && decks.length > 0) handleSelectDeck(decks[0].id);
+        await loadDataFromStorage();
+        if (method === "POST" && data.deck) {   // vừa tạo thì mở luôn bộ đó
+          activeDeckId = data.deck.id;
+          localStorage.setItem("vocabflow_lastActiveDeck", activeDeckId);
+        }
+        currentIndex = 0; isFlipped = false;
+        elements.flashcard.classList.remove("flipped"); elements.actionButtons.classList.remove("show");
+        handleCloseDeckModal(); renderDeckList(); updateActiveDeckLabel(); updateDisplay();
         editingDeckId = null; return;
       } else alert(`Lỗi: ${data.msg || "Không xác định"}`);
     } catch { alert("Không thể kết nối đến server."); }
+    return;   // chưa lưu được thì giữ nguyên cửa sổ, không giả vờ đã lưu
   }
   // Fallback local
   if (editingDeckId) {

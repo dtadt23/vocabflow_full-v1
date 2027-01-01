@@ -47,9 +47,11 @@ function startReviewWithFilter(mode) {
   // Lấy SRS đến hạn
   let srsDue = typeof window.getSrsDueWords === 'function'
     ? window.getSrsDueWords().map(w => ({
-        word: w.word, ipa: w.ipa, meaning: w.meaning,
+        id: w.id, word: w.word, ipa: w.ipa, meaning: w.meaning,
         example_en: w.exampleEn || '', example_vi: '',
-        deckId: 'srs', deckName: w.deckName || 'SRS',
+        // Tìm bộ chứa từ này để trả lời sai còn đưa được vào "Cần xem lại"
+        deckId: decks.find(d => (d.words || []).some(x => x.id === w.id))?.id || 'srs',
+        deckName: w.deckName || 'SRS',
       }))
     : [];
 
@@ -60,7 +62,7 @@ function startReviewWithFilter(mode) {
   } else if (deckFilter !== 'all') {
     // Lọc theo deckId cụ thể
     reviewNeeded = reviewNeeded.filter(w => w.deckId === deckFilter);
-    srsDue = []; // SRS không gắn với 1 deck cụ thể → bỏ khi lọc deck
+    srsDue = srsDue.filter(w => w.deckId === deckFilter);
   }
 
   // Merge, loại trùng theo word

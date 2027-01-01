@@ -41,7 +41,20 @@ def create_app() -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = Config.MAX_FILE_UPLOAD_MB * 1024 * 1024
 
     # Khởi tạo extensions
-    JWTManager(app)
+    jwt = JWTManager(app)
+
+    # Tài khoản bị khóa hoặc bị xóa thì phiên đang mở cũng hết hiệu lực ngay
+    @jwt.token_in_blocklist_loader
+    def _tai_khoan_khong_con_dung_duoc(_header, payload):
+        uid = payload.get("sub", "")
+        if not ObjectId.is_valid(uid):
+            return True
+        user = users_col().find_one({"_id": ObjectId(uid)}, {"status": 1})
+        return not user or user.get("status") == "banned"
+
+    @jwt.revoked_token_loader
+    def _bao_phien_bi_thu(_header, _payload):
+        return jsonify(msg="Tài khoản đã bị khóa hoặc không còn tồn tại"), 401
     limiter.init_app(app)
     allowed_origins = [o.strip() for o in os.getenv(
         "CORS_ORIGINS",

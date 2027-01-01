@@ -202,6 +202,14 @@ def review_entry(key):
     if not entry:
         return jsonify({"msg": "Không tìm thấy trong sổ lỗi"}), 404
 
+    hen = entry.get("next_review")
+    if hen and hen.tzinfo is None:
+        hen = hen.replace(tzinfo=timezone.utc)
+    if quality >= 3 and entry.get("rep", 0) > 0 and hen and hen > datetime.now(timezone.utc):
+        return jsonify({"msg": "Chưa đến hạn, giữ nguyên lịch", "next_review": hen.isoformat(),
+                        "interval": entry.get("interval", 1),
+                        "is_mastered": entry.get("is_mastered", False)}), 200
+
     new_ef, new_interval, new_rep = _sm2_next(
         ef=entry.get("ef", 2.5),
         interval=entry.get("interval", 1),

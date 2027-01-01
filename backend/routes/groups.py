@@ -478,3 +478,15 @@ def update_group_progress(gid, did):
         upsert=True,
     )
     return jsonify({"msg": "Đã cập nhật tiến độ"}), 200
+
+
+@groups_bp.route("/api/groups/<string:gid>/progress/<string:did>", methods=["DELETE"])
+@jwt_required()
+def reset_group_progress(gid, did):
+    """Đặt lại tiến độ của chính mình cho một bộ từ nhóm."""
+    uid = get_jwt_identity()
+    if not ObjectId.is_valid(gid) or not _is_member(gid, uid):
+        return jsonify({"msg": "Bạn không phải thành viên nhóm này"}), 403
+    db.group_progress_col().delete_many(
+        {"group_id": ObjectId(gid), "deck_id": did, "user_id": ObjectId(uid)})
+    return jsonify({"msg": "Đã đặt lại tiến độ"}), 200

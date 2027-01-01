@@ -54,16 +54,18 @@ def update_user_settings():
     if "preferred_voice" in data:
         update_fields["preferred_voice"] = data["preferred_voice"]
 
-    if "new_password" in data and data["new_password"]:
-        if len(data["new_password"]) < 6:
+    # Đăng nhập cắt khoảng trắng đầu/cuối, nên lúc đổi mật khẩu cũng phải cắt
+    new_password = (data.get("new_password") or "").strip()
+    if new_password:
+        if len(new_password) < 6:
             return jsonify({"msg": "Mật khẩu mới phải có ít nhất 6 ký tự"}), 400
         current_password = (data.get("current_password") or "").strip()
         if not current_password:
             return jsonify({"msg": "Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu"}), 400
         user = db.users_col().find_one({"_id": ObjectId(current_user_id)}, {"password": 1})
         if not user or not check_password_hash(user.get("password", ""), current_password):
-            return jsonify({"msg": "Mật khẩu hiện tại không đúng"}), 401
-        update_fields["password"] = generate_password_hash(data["new_password"])
+            return jsonify({"msg": "Mật khẩu hiện tại không đúng"}), 400
+        update_fields["password"] = generate_password_hash(new_password)
 
     if not update_fields:
         return jsonify({"msg": "Không có dữ liệu nào thay đổi"}), 400
@@ -150,7 +152,7 @@ def get_user_notifications():
     for n in notifs:
         n["id"] = str(n.pop("_id"))
         if isinstance(n.get("sent_at"), datetime):
-            n["sent_at"] = n["sent_at"].isoformat()
+            n["sent_at"] = n["sent_at"].isoformat() + "Z"  # giờ UTC, để trình duyệt đổi sang giờ máy
     return jsonify(notifications=notifs), 200
 
 

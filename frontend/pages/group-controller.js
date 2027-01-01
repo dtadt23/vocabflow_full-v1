@@ -360,6 +360,7 @@ const GroupController = (() => {
     row.className = 'word-input-row';
     // M12-FIX: lưu ID gốc vào dataset để submitDeck() đọc lại
     if (w?.id) row.dataset.wordId = w.id;
+    row._goc = w;   // giữ câu ví dụ, từ loại… không có ô nhập ở đây
     row.style.cssText =
       'display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:0.4rem;align-items:center';
     row.innerHTML = `
@@ -412,7 +413,7 @@ const GroupController = (() => {
       // Tránh regenerate ID → mất toàn bộ SRS progress của thành viên sau khi chủ nhóm edit
       const existingId = row.dataset.wordId;
       const id = existingId || `w-${Date.now()}-${idx}`;
-      if (word) words.push({ id, word, ipa, meaning });
+      if (word) words.push({ ...(row._goc || {}), id, word, ipa, meaning });
     });
     if (!words.length) { toast('Vui lòng thêm ít nhất 1 từ', 'error'); return; }
 

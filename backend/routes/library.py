@@ -21,7 +21,7 @@ def get_public_library():
     results = []
     for deck in public_decks:
         author = db.users_col().find_one({"_id": deck["user_id"]})
-        author_name = author.get("username", "System") if author else "System"
+        author_name = author.get("username", "System").split("@")[0] if author else "System"
         results.append({
             "id": str(deck["_id"]),
             "name": deck["name"],

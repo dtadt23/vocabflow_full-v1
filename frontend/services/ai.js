@@ -499,7 +499,7 @@ function showEmptyChatState() {
       <div style="font-size:0.85rem;color:hsl(var(--muted-foreground));margin-bottom:1.5rem;line-height:1.6">${INITIAL_BOT_MESSAGE}</div>
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center">
         ${["Giải thích từ 'ephemeral'","Cách dùng Present Perfect","Phân tích câu của tôi","Gợi ý từ vựng IELTS"].map(s =>
-          `<button onclick="handleQuickSuggestion('${s}')" style="
+          `<button onclick="handleQuickSuggestion(this.textContent)" style="
             padding:6px 12px;border-radius:20px;border:1.5px solid hsl(214 90% 52% / 0.3);
             background:hsl(214 90% 52% / 0.06);color:hsl(214 90% 52%);
             font-size:0.78rem;font-weight:500;cursor:pointer;transition:all 0.2s;font-family:inherit"

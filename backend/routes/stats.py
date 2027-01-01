@@ -14,6 +14,16 @@ import db
 logger = logging.getLogger(__name__)
 stats_bp = Blueprint("stats", __name__)
 
+VN = timedelta(hours=7)  # người học ở Việt Nam, còn máy chủ lưu giờ UTC
+
+
+def _chuoi_con_lai(user):
+    """Bỏ học quá một ngày thì chuỗi coi như đã đứt."""
+    last = user.get("last_study_date")
+    if not isinstance(last, datetime) or ((datetime.utcnow() + VN).date() - last.date()).days > 1:
+        return 0
+    return user.get("streak", 0)
+
 
 @stats_bp.route("/api/statistics", methods=["GET"])
 @jwt_required()
@@ -26,7 +36,8 @@ def get_user_statistics():
     if not user:
         return jsonify({"msg": "User not found"}), 404
 
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    # 0 giờ hôm nay ở Việt Nam, đổi ra giờ UTC
+    today_start = (datetime.utcnow() + VN).replace(hour=0, minute=0, second=0, microsecond=0) - VN
     seven_days_ago = today_start - timedelta(days=6)
 
     # Đếm số từ đã học hôm nay
@@ -53,7 +64,7 @@ def get_user_statistics():
     # Học theo ngày trong 7 ngày gần nhất
     pipeline_daily = [
         {"$match": {"user_id": user_id_obj, "status": "learned", "updated_at": {"$gte": seven_days_ago}}},
-        {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$updated_at"}}, "count": {"$sum": 1}}},
+        {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$updated_at", "timezone": "+07:00"}}, "count": {"$sum": 1}}},
         {"$sort": {"_id": 1}},
     ]
     daily_raw = list(db.progress_col().aggregate(pipeline_daily))
@@ -61,7 +72,7 @@ def get_user_statistics():
 
     words_learned_daily = []
     for i in range(7):
-        ds = (seven_days_ago + timedelta(days=i)).strftime("%Y-%m-%d")
+        ds = (seven_days_ago + VN + timedelta(days=i)).strftime("%Y-%m-%d")
         words_learned_daily.append({"date": ds, "count": daily_map.get(ds, 0)})
 
     # 5 hoạt động gần nhất
@@ -78,7 +89,7 @@ def get_user_statistics():
                         "meaning": word_obj["meaning"],
                         "deck_name": deck["name"],
                         "status": act["status"],
-                        "updated_at": act["updated_at"].strftime("%Y-%m-%d"),
+                        "updated_at": (act["updated_at"] + VN).strftime("%Y-%m-%d"),
                     })
         except Exception:
             continue
@@ -88,7 +99,7 @@ def get_user_statistics():
         "review_words_count": review_count,
         "pending_words_count": pending_count,
         "mastery_rate": mastery_rate,
-        "streak_days": user.get("streak", 0),
+        "streak_days": _chuoi_con_lai(user),
         "total_xp": user.get("xp", 0),
         "daily_goal": user.get("daily_goal", 5),
         "words_learned_today": words_learned_today,
@@ -112,10 +123,12 @@ def get_leaderboard():
 
         top_users = list(
             db.users_col()
-            .find({"role": "student"}, {"_id": 0, "username": 1, "xp": 1, "streak": 1})
+            .find({"role": "student"}, {"_id": 0, "username": 1, "xp": 1, "streak": 1, "last_study_date": 1})
             .sort("xp", -1)
             .limit(10)
         )
+        top_users = [{"username": u.get("username", "").split("@")[0], "xp": u.get("xp", 0),
+                      "streak": _chuoi_con_lai(u)} for u in top_users]
         return jsonify({"leaderboard": top_users, "my_rank": my_rank, "my_xp": user_xp}), 200
 
     except Exception as e:

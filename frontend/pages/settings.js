@@ -197,7 +197,10 @@ async function handleSaveSettings() {
   const saveBtn = document.getElementById("save-settings-btn");
   if (!currentUser) { alert("Vui lòng đăng nhập."); return; }
   const payload = { daily_goal: goalInput.value, theme: themeSelect.value, preferred_voice: voiceSelect ? voiceSelect.value : "en-US-AriaNeural" };
+  const curPassInput = document.getElementById("setting-current-password");
   if (newPassInput.value) {
+    if (!curPassInput.value) { alert("Vui lòng nhập mật khẩu hiện tại."); return; }
+    payload.current_password = curPassInput.value;
     if (newPassInput.value.length < 6) { alert("Mật khẩu mới phải có ít nhất 6 ký tự."); return; }
     if (newPassInput.value !== confirmPassInput.value) { alert("Mật khẩu xác nhận không khớp."); return; }
     payload.new_password = newPassInput.value;
@@ -220,6 +223,7 @@ async function handleSaveSettings() {
         }
       }
       applyTheme(themeSelect.value);
+      curPassInput.value = "";
       newPassInput.value = "";
       confirmPassInput.value = "";
     }

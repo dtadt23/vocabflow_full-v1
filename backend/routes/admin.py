@@ -74,13 +74,22 @@ def admin_manage_single_user(user_id):
 
     user_object_id = ObjectId(user_id)
 
+    # Không cho quản trị viên tự khóa ngoài chính mình
+    if user_id == get_jwt_identity():
+        data = request.get_json(silent=True) or {}
+        if (request.method == "DELETE" or data.get("status", "active") != "active"
+                or data.get("role", "admin") != "admin"):
+            return jsonify({"msg": "Không thể tự xóa, tự khóa hoặc tự hạ quyền tài khoản đang dùng"}), 400
+
     if request.method == "PUT":
         data = request.get_json()
         update_fields = {}
         if "username" in data:
             update_fields["username"] = data["username"]
         if "password" in data and data["password"]:
-            update_fields["password"] = generate_password_hash(data["password"])
+            if len(data["password"].strip()) < 6:
+                return jsonify({"msg": "Mật khẩu phải có ít nhất 6 ký tự"}), 400
+            update_fields["password"] = generate_password_hash(data["password"].strip())
         if "status" in data:
             update_fields["status"] = data["status"]
         if "role" in data:
@@ -112,13 +121,17 @@ def admin_manage_single_user(user_id):
 def admin_create_user():
     """Tạo user mới (từ trang admin)."""
     data = request.get_json()
-    username = data.get("username") or data.get("email")
-    password = data.get("password")
+    username = (data.get("username") or data.get("email") or "").strip()
+    password = (data.get("password") or "").strip()   # đăng nhập cũng cắt khoảng trắng
     role = data.get("role", "student")
     status = data.get("status", "active")
 
     if not username or not password:
         return jsonify({"msg": "Email/Username và mật khẩu là bắt buộc"}), 400
+    if len(password) < 6:
+        return jsonify({"msg": "Mật khẩu phải có ít nhất 6 ký tự"}), 400
+    if any(c in username for c in "<>\"'`\\"):
+        return jsonify({"msg": "Tên đăng nhập không được chứa ký tự < > \" ' ` \\"}), 400
     if db.users_col().find_one({"username": username}):
         return jsonify({"msg": f"Người dùng {username} đã tồn tại"}), 409
 
